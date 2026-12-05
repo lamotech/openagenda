@@ -19,7 +19,7 @@
     "@nextcloud/router": "^3.2.0",
     "@nextcloud/vue": "^9.8.2",
     "vue": "^3.5.35",
-    "vue-router": "^5.5.1"
+    "vue-router": "^5.6.0"
   },
   "devDependencies": {
     "@nextcloud/browserslist-config": "^3.1.2",
