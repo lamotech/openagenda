@@ -11,6 +11,9 @@ defineProps<{ title: string, subtitle?: string }>()
 			<p v-if="subtitle" :class="$style.subtitle">
 				{{ subtitle }}
 			</p>
+			<div v-if="$slots.meta" :class="$style.meta">
+				<slot name="meta" />
+			</div>
 		</div>
 		<div :class="$style.actions">
 			<slot />
@@ -39,9 +42,17 @@ defineProps<{ title: string, subtitle?: string }>()
 	margin: 4px 0 0;
 }
 
+.meta {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin-top: 8px;
+}
+
 .actions {
 	display: flex;
 	gap: 8px;
 	flex-wrap: wrap;
+	align-items: center;
 }
 </style>

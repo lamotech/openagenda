@@ -16,7 +16,7 @@ use OCA\OpenAgenda\Domain\Enum\MeetingStatus;
  */
 final class AccessPolicy {
 	public function canUseApp(Actor $actor): bool {
-		return !$actor->isAnonymous() && $actor->hasAnyRole();
+		return !$actor->isAnonymous() && ($actor->hasAnyRole() || $actor->outsideSecretariat);
 	}
 
 	public function canConfigure(Actor $actor): bool {
@@ -43,24 +43,48 @@ final class AccessPolicy {
 		return $actor->has(Role::Caseworker) && $meetingStatus->isOpenForSubmissions();
 	}
 
-	public function canReadItem(Actor $actor, ?string $ownerId, bool $isPublic, AgendaItemStatus $status, MeetingStatus $meetingStatus): bool {
+	/**
+	 * Read access to an agenda item.
+	 *
+	 * - Secretariat: everything.
+	 * - Public items: caseworkers always; politicians once the agenda is sent out.
+	 * - Closed items: the owning caseworker, committee members (politicians, once
+	 *   sent out) and users with an explicit grant. An exclusion (disqualification)
+	 *   overrides membership, ownership and grants – but never hides a public item.
+	 */
+	public function canReadItem(Actor $actor, ?string $ownerId, bool $isPublic, AgendaItemStatus $status, MeetingStatus $meetingStatus, ?ItemAccessContext $context = null): bool {
+		$context ??= new ItemAccessContext();
 		if ($actor->isSecretariat()) {
 			return true;
 		}
+		if (!$isPublic && $context->isExcluded) {
+			return false;
+		}
+		$sentOut = $status === AgendaItemStatus::Published && $meetingStatus->isAgendaPublished();
 		if ($actor->has(Role::Caseworker)) {
 			if ($ownerId !== null && $ownerId === $actor->userId) {
 				return true;
 			}
-			// Caseworkers see other caseworkers' public items, never closed ones.
-			if ($isPublic) {
+			if ($isPublic || $context->isGranted) {
 				return true;
 			}
 		}
-		if ($actor->has(Role::Politician)) {
-			// Politicians read authorised meeting material: items on a sent-out agenda.
-			return $status === AgendaItemStatus::Published && $meetingStatus->isAgendaPublished();
+		if ($actor->has(Role::Politician) && $sentOut) {
+			return $isPublic || $context->isCommitteeMember || $context->isGranted;
 		}
 		return false;
+	}
+
+	public function canManageMembers(Actor $actor): bool {
+		return $actor->isSecretariat();
+	}
+
+	public function canManagePoliticians(Actor $actor): bool {
+		return $actor->isSecretariat();
+	}
+
+	public function canManageItemAccess(Actor $actor): bool {
+		return $actor->isSecretariat();
 	}
 
 	public function canEditItem(Actor $actor, ?string $ownerId, AgendaItemStatus $status, MeetingStatus $meetingStatus): bool {
@@ -127,6 +151,11 @@ final class AccessPolicy {
 		return $actor->isSecretariat();
 	}
 
+	/** Create, edit and delete follow-ups of decisions. The responsible user may update the status. */
+	public function canManageFollowUps(Actor $actor): bool {
+		return $actor->isSecretariat();
+	}
+
 	public function canPublishPublicly(Actor $actor): bool {
 		return $actor->isSecretariat();
 	}
@@ -159,8 +188,12 @@ final class AccessPolicy {
 			'readProtocol' => $this->canReadProtocol($actor),
 			'manageProtocol' => $this->canManageProtocol($actor),
 			'journalize' => $this->canJournalize($actor),
+			'manageFollowUps' => $this->canManageFollowUps($actor),
 			'publishPublicly' => $this->canPublishPublicly($actor),
 			'readAudit' => $this->canReadAudit($actor),
+			'manageMembers' => $this->canManageMembers($actor),
+			'managePoliticians' => $this->canManagePoliticians($actor),
+			'manageItemAccess' => $this->canManageItemAccess($actor),
 		];
 	}
 }

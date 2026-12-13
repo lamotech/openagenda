@@ -16,6 +16,7 @@ use OCA\OpenAgenda\Domain\Enum\ProtocolStatus;
 use OCA\OpenAgenda\Domain\Exception\ConflictException;
 use OCA\OpenAgenda\Domain\Exception\InvalidTransitionException;
 use OCA\OpenAgenda\Domain\Uuid;
+use OCA\OpenAgenda\L10n;
 use OCA\OpenAgenda\OpenCase\Dto\JournalizationRequest;
 use OCA\OpenAgenda\OpenCase\OpenCaseAdapterInterface;
 use OCA\OpenAgenda\OpenCase\OpenCaseException;
@@ -45,6 +46,8 @@ class JournalizationService {
 		private AuditService $audit,
 		private ITimeFactory $timeFactory,
 		private LoggerInterface $logger,
+		private ProtocolService $protocolService,
+		private ProtocolSignatureService $signatures,
 	) {
 	}
 
@@ -52,18 +55,19 @@ class JournalizationService {
 	 * @return array{journalizations: list<Journalization>, created: int, skipped: int, failed: int}
 	 */
 	public function journalize(Actor $actor, string $protocolUuid): array {
-		$this->auth->require($this->auth->policy()->canJournalize($actor), 'Kun sekretariatet kan journalisere.');
-		$userId = $actor->requireUserId();
 		$protocol = $this->protocols->findByUuid($protocolUuid);
-		if ($protocol->getStatus() !== ProtocolStatus::Approved->value) {
-			throw new InvalidTransitionException('Kun en godkendt protokol kan journaliseres.');
-		}
 		$meeting = $this->meetings->findById($protocol->getMeetingId());
+		$actor = $this->auth->inMeeting($actor, $meeting);
+		$this->auth->require($this->auth->policy()->canJournalize($actor), L10n::t('Only the secretariat can journalize.'));
+		$userId = $actor->requireUserId();
+		if ($protocol->getStatus() !== ProtocolStatus::Approved->value) {
+			throw new InvalidTransitionException(L10n::t('Only an approved protocol can be journalized.'));
+		}
 		$committee = $this->committees->findById($meeting->getCommitteeId());
 
 		$caseIds = $this->caseIdsOf($protocol);
 		if ($caseIds === []) {
-			throw new ConflictException('Protokollen indeholder ingen punkter med OpenCase-sagsreference.');
+			throw new ConflictException(L10n::t('The protocol contains no items with an OpenCase case reference.'));
 		}
 
 		$created = 0;
@@ -90,6 +94,7 @@ class JournalizationService {
 					'meetingUuid' => $meeting->getUuid(),
 					'contentHash' => $protocol->getContentHash(),
 				],
+				$this->protocolService->officialPdf($protocol, $this->signatures->forDocument($protocol)),
 			);
 			$row->setAttempts($row->getAttempts() + 1);
 			$row->setPayloadHash($request->payloadHash());
@@ -124,8 +129,8 @@ class JournalizationService {
 
 	/** @return list<Journalization> */
 	public function listForProtocol(Actor $actor, string $protocolUuid): array {
-		$this->auth->require($this->auth->policy()->canReadProtocol($actor));
 		$protocol = $this->protocols->findByUuid($protocolUuid);
+		$this->auth->require($this->auth->policy()->canReadProtocol($this->auth->inMeeting($actor, $this->meetings->findById($protocol->getMeetingId()))));
 		return $this->journalizations->findByProtocol($protocol->getId());
 	}
 

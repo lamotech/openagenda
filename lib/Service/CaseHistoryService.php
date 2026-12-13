@@ -11,6 +11,7 @@ use OCA\OpenAgenda\Db\DecisionMapper;
 use OCA\OpenAgenda\Db\MeetingMapper;
 use OCA\OpenAgenda\Db\TreatmentMapper;
 use OCA\OpenAgenda\Domain\Enum\DecisionType;
+use OCA\OpenAgenda\L10n;
 
 /**
  * Read model of the political treatment history of a case (across committees).
@@ -31,7 +32,18 @@ class CaseHistoryService {
 	 * @return list<array{treatment: \OCA\OpenAgenda\Db\Treatment, item: AgendaItem, meeting: \OCA\OpenAgenda\Db\Meeting, committee: \OCA\OpenAgenda\Db\Committee, decision: ?\OCA\OpenAgenda\Db\Decision}>
 	 */
 	public function entriesForCase(int $politicalCaseId): array {
-		$treatments = $this->treatments->findByPoliticalCase($politicalCaseId);
+		return $this->entriesForCases([$politicalCaseId]);
+	}
+
+	/**
+	 * All treatments of several political cases (e.g. every political case of one
+	 * OpenCase case), oldest meeting first.
+	 *
+	 * @param list<int> $politicalCaseIds
+	 * @return list<array{treatment: \OCA\OpenAgenda\Db\Treatment, item: AgendaItem, meeting: \OCA\OpenAgenda\Db\Meeting, committee: \OCA\OpenAgenda\Db\Committee, decision: ?\OCA\OpenAgenda\Db\Decision}>
+	 */
+	public function entriesForCases(array $politicalCaseIds): array {
+		$treatments = $this->treatments->findByPoliticalCases($politicalCaseIds);
 		if ($treatments === []) {
 			return [];
 		}
@@ -80,7 +92,7 @@ class CaseHistoryService {
 				'meetingStartsAt' => $entry['meeting']->getStartsAt(),
 				'recommendation' => $entry['treatment']->getRecommendation(),
 				'decisionType' => $type->value,
-				'decisionLabel' => $type->label(),
+				'decisionLabel' => $type->label(L10n::records()),
 				'decisionText' => $entry['decision']->getDecisionText(),
 				'isPublic' => $entry['item']->getIsPublic(),
 			];

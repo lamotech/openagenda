@@ -108,7 +108,8 @@ final class OpenCaseInProcessJournalizationTest extends TestCase {
 		$this->assertSame($this->userId, $docs[0]['created_by']);
 		$files = $db->executeQuery('SELECT original_filename, mime_type FROM `*PREFIX*opencase_files` WHERE document_id = ?', [$docs[0]['id']])->fetchAll();
 		$this->assertCount(1, $files);
-		$this->assertSame('text/html', $files[0]['mime_type']);
+		$this->assertSame('application/pdf', $files[0]['mime_type'], 'the protocol is journalized as PDF');
+		$this->assertStringEndsWith('.pdf', $files[0]['original_filename']);
 
 		// Idempotent: OpenAgenda skips, and the adapter itself recognises the key.
 		$second = $service->journalize($actor, $protocol->getUuid());

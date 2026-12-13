@@ -16,7 +16,7 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
  */
 abstract class BaseMapper extends QBMapper {
 	/** Human readable (Danish) name used in "not found" messages. */
-	abstract protected function objectLabel(): string;
+	abstract protected function notFoundMessage(): string;
 
 	/**
 	 * @return T
@@ -41,11 +41,11 @@ abstract class BaseMapper extends QBMapper {
 	}
 
 	/**
-	 * @param list<int> $ids
+	 * @param array<int|null> $ids null ids are ignored
 	 * @return array<int, T> keyed by id
 	 */
 	public function findByIds(array $ids): array {
-		$ids = array_values(array_unique(array_filter($ids, static fn ($id) => $id !== null)));
+		$ids = array_values(array_unique(array_filter($ids, static fn (?int $id): bool => $id !== null)));
 		if ($ids === []) {
 			return [];
 		}
@@ -67,7 +67,7 @@ abstract class BaseMapper extends QBMapper {
 		try {
 			return $this->findEntity($qb);
 		} catch (DoesNotExistException) {
-			throw new NotFoundException($this->objectLabel() . ' blev ikke fundet.');
+			throw new NotFoundException($this->notFoundMessage());
 		}
 	}
 

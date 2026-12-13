@@ -47,6 +47,9 @@ Regler:
 | `ProtocolService`, `ProtocolRenderer` | Beslutningsprotokol (struktureret JSON + HTML), godkendelse og versionering |
 | `JournalizationService` | Idempotent journalisering via adapteren, fejlregistrering |
 | `PublicationService`, `PublicReadService` | Offentliggørelse (skrive- og læseside) |
+| `NotificationService`, `Notifier` | Nextcloud-notifikationer efter use casen er gennemført (fejl logges og blokerer aldrig). `Notifier` gengiver teksterne på modtagerens sprog |
+| `MeetingMailer`, `SendMeetingMailJob` | E-mail til udvalgsmedlemmer med .ics-bilag, sendt fra et baggrundsjob |
+| `CalendarService`, `Calendar\IcsBuilder` | iCalendar for et møde og det personlige abonnementsfeed (`IcsBuilder` er ren og unit-testet) |
 | `AuditService` | Append-only auditlog |
 | `DemoSeeder` | Idempotente demodata |
 

@@ -7,6 +7,8 @@
     "build": "vite build",
     "dev": "vite --mode development build",
     "lint": "eslint src",
+    "test": "node tests/js/richtext.test.mjs",
+    "typecheck": "node tests/js/vue-tsc.cjs --noEmit -p tsconfig.json",
     "stylelint": "stylelint src/**/*.vue src/**/*.scss src/**/*.css",
     "watch": "vite --mode development build --watch"
   },
@@ -14,8 +16,17 @@
     "extends @nextcloud/browserslist-config"
   ],
   "dependencies": {
+    "@fullcalendar/core": "^6.1.22",
+    "@fullcalendar/daygrid": "^6.1.22",
+    "@fullcalendar/interaction": "^6.1.22",
+    "@fullcalendar/list": "^6.1.22",
+    "@fullcalendar/multimonth": "^6.1.22",
+    "@fullcalendar/timegrid": "^6.1.22",
+    "@fullcalendar/vue3": "^6.1.22",
     "@mdi/js": "^7.4.47",
     "@nextcloud/axios": "^2.6.0",
+    "@nextcloud/l10n": "^3.4.1",
+    "@nextcloud/password-confirmation": "^6.2.1",
     "@nextcloud/router": "^3.2.0",
     "@nextcloud/vue": "^9.8.2",
     "vue": "^3.5.35",

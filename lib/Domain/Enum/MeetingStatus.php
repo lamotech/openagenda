@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Domain\Enum;
 
+use OCA\OpenAgenda\L10n;
+use OCP\IL10N;
+
 /**
  * Meeting lifecycle. Transitions are validated server side.
  *
@@ -18,13 +21,17 @@ enum MeetingStatus: string {
 	case InProgress = 'in_progress';
 	case Completed = 'completed';
 
-	public function label(): string {
+	/**
+	 * @param IL10N|null $l defaults to the current user's language; pass L10n::records() for official records
+	 */
+	public function label(?IL10N $l = null): string {
+		$l ??= L10n::get();
 		return match ($this) {
-			self::Planned => 'Planlagt',
-			self::AgendaPreparation => 'Dagsorden under forberedelse',
-			self::AgendaPublished => 'Dagsorden udsendt',
-			self::InProgress => 'Møde i gang',
-			self::Completed => 'Afsluttet',
+			self::Planned => $l->t('Planned'),
+			self::AgendaPreparation => $l->t('Agenda in preparation'),
+			self::AgendaPublished => $l->t('Agenda published'),
+			self::InProgress => $l->t('Meeting in progress'),
+			self::Completed => $l->t('Completed'),
 		};
 	}
 

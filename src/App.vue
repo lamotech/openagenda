@@ -7,38 +7,52 @@ import NcContent from '@nextcloud/vue/components/NcContent'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
-import { mdiAccountGroup, mdiCalendarMonth, mdiCog, mdiEarth, mdiFolderSearch, mdiViewDashboard } from '@mdi/js'
+import { mdiAccountGroup, mdiAccountTie, mdiCalendarMonth, mdiClipboardCheckOutline, mdiCog, mdiEarth, mdiFolderSearch, mdiViewDashboard } from '@mdi/js'
 import { publicPortalUrl } from './api'
 import { can, loadMe, session } from './store'
+import { t } from './l10n'
 
 onMounted(loadMe)
+
+// An absolute URL makes NcAppNavigationItem open the link in a new tab (target="_blank").
+const publicPortalAbsoluteUrl = window.location.origin + publicPortalUrl()
 </script>
 
 <template>
 	<NcContent app-name="openagenda">
 		<NcAppNavigation aria-label="OpenAgenda navigation">
 			<template #list>
-				<NcAppNavigationItem name="Overblik" :to="{ name: 'dashboard' }">
+				<NcAppNavigationItem :name="t('Overview')" :to="{ name: 'dashboard' }">
 					<template #icon>
 						<NcIconSvgWrapper :path="mdiViewDashboard" />
 					</template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem name="Møder" :to="{ name: 'meetings' }">
+				<NcAppNavigationItem :name="t('Meetings')" :to="{ name: 'meetings' }">
 					<template #icon>
 						<NcIconSvgWrapper :path="mdiCalendarMonth" />
 					</template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem name="Udvalg" :to="{ name: 'committees' }">
+				<NcAppNavigationItem :name="t('Committees')" :to="{ name: 'committees' }">
 					<template #icon>
 						<NcIconSvgWrapper :path="mdiAccountGroup" />
 					</template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem v-if="can('searchOpenCase')" name="Søg i OpenCase" :to="{ name: 'opencase' }">
+				<NcAppNavigationItem :name="t('Politicians')" :to="{ name: 'politicians' }">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiAccountTie" />
+					</template>
+				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="t('Follow-up')" :to="{ name: 'follow-ups' }">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiClipboardCheckOutline" />
+					</template>
+				</NcAppNavigationItem>
+				<NcAppNavigationItem v-if="can('searchOpenCase')" :name="t('Search OpenCase')" :to="{ name: 'opencase' }">
 					<template #icon>
 						<NcIconSvgWrapper :path="mdiFolderSearch" />
 					</template>
 				</NcAppNavigationItem>
-				<NcAppNavigationItem name="Offentlig visning" :href="publicPortalUrl()">
+				<NcAppNavigationItem :name="t('Public page')" :href="publicPortalAbsoluteUrl">
 					<template #icon>
 						<NcIconSvgWrapper :path="mdiEarth" />
 					</template>
@@ -46,7 +60,7 @@ onMounted(loadMe)
 			</template>
 			<template #footer>
 				<ul class="app-navigation-entry__settings">
-					<NcAppNavigationItem v-if="can('configure')" name="Indstillinger" :to="{ name: 'settings' }">
+					<NcAppNavigationItem v-if="can('configure')" :name="t('Settings')" :to="{ name: 'settings' }">
 						<template #icon>
 							<NcIconSvgWrapper :path="mdiCog" />
 						</template>
@@ -54,21 +68,21 @@ onMounted(loadMe)
 				</ul>
 				<p v-if="session.me" :class="$style.footer">
 					{{ session.me.municipalityName }}<br>
-					Roller: {{ session.me.roles.map(r => r.label).join(', ') || 'ingen' }}<br>
-					OpenCase: {{ session.me.openCaseSimulated ? 'simuleret (demo)' : session.me.openCaseAdapter }}
+					{{ t('Roles: {roles}', { roles: session.me.roles.map(r => r.label).join(', ') || t('none') }) }}<br>
+					{{ t('OpenCase: {adapter}', { adapter: session.me.openCaseSimulated ? t('simulated (demo)') : session.me.openCaseAdapter }) }}
 				</p>
 			</template>
 		</NcAppNavigation>
 		<NcAppContent>
 			<div :class="$style.content">
 				<p v-if="session.me?.openCaseSimulated !== false" :class="$style.demo">
-					Demo – alle sager, personer og dokumenter er fiktive.
+					{{ t('Demo – all cases, people and documents are fictitious.') }}
 				</p>
 				<NcLoadingIcon v-if="session.loading && !session.me" :size="44" />
-				<NcEmptyContent v-else-if="session.error" name="Fejl" :description="session.error" />
+				<NcEmptyContent v-else-if="session.error" :name="t('Error')" :description="session.error" />
 				<NcEmptyContent v-else-if="session.me && !session.me.capabilities.useApp"
-					name="Ingen adgang"
-					description="Du har ingen rolle i OpenAgenda. Bed en administrator om at tilføje dig til en af OpenAgenda-grupperne." />
+					:name="t('No access')"
+					:description="t('You have no role in OpenAgenda. Ask an administrator to add you to one of the OpenAgenda groups.')" />
 				<router-view v-else-if="session.me" :key="$route.fullPath" />
 			</div>
 		</NcAppContent>

@@ -51,6 +51,9 @@ Brug helst tre browsere eller private vinduer for at vise rollerne.
 
 ## 3. Ekstra demonstrationer
 
+- **Udvalgsmedlemskab (v0.2):** Under **Udvalg** → Byrådet → *Medlemmer* tilføjer sekretariatet politikeren som medlem. Uden medlemskab ser politikeren kun de offentlige punkter på byrådets dagsorden. Med medlemskab ser politikeren også de lukkede punkter.
+- **Inhabilitet:** På et lukket punkt → *Adgang og inhabilitet* → vælg medlemmet, typen "Udelukket (inhabil)" og en begrundelse. Medlemmet mister adgangen til punktet og ser kun "Lukket punkt" i snapshot og protokol. I den officielle protokol står "Inhabil – deltog ikke i behandlingen: <navn>". Begrundelsen vises ikke.
+
 - **Lukket punkt:** Opret et punkt på DEMO-2026-004 (ejendomskøb) og slå "Offentligt punkt" fra. Efter offentliggørelse vises det kun som "Lukket punkt". En anden sagsbehandler får 404.
 - **Afvisning:** Sekretariatet klikker **Afvis** med en begrundelse. Punktet går tilbage til *Kladde*, og begrundelsen vises for sagsbehandleren.
 - **Rettelse efter udsendelse:** Ret et udsendt punkt (sekretariat) og klik **Udsend ny version**. Version 1 er uændret, og version 2 indeholder rettelsen.

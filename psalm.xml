@@ -1,13 +1,19 @@
 <?xml version="1.0"?>
+<!--
+  Static analysis (Psalm). Level 2: everything except "Mixed*" issues, which mostly come
+  from the array-shaped JSON content of snapshots, protocols and publications. Unused code
+  is reported, except for what the Nextcloud framework reaches by convention (see below).
+-->
 <psalm
-    errorLevel="1"
+    errorLevel="2"
     resolveFromConfigFile="true"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns="https://getpsalm.org/schema/config"
     xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
     findUnusedBaselineEntry="true"
     findUnusedCode="true"
-	phpVersion="8.1"
+	memoizeMethodCallResults="true"
+	phpVersion="8.2"
 >
     <projectFiles>
         <directory name="lib" />
@@ -17,5 +23,62 @@
     </projectFiles>
 	<extraFiles>
 		<directory name="vendor"/>
+		<!-- Doctrine DBAL ships with the Nextcloud server, not with nextcloud/ocp (same major version as the server). -->
+		<directory name="vendor-bin/psalm/vendor/doctrine/dbal/src"/>
 	</extraFiles>
+	<issueHandlers>
+		<!-- Defensive casts and checks of data that is only typed by docblocks (job arguments,
+		     JSON content, entity getters) are intended. -->
+		<RedundantCastGivenDocblockType errorLevel="suppress"/>
+		<RedundantConditionGivenDocblockType errorLevel="suppress"/>
+		<DocblockTypeContradiction errorLevel="suppress"/>
+		<!-- `$value ?: null` for "empty string means not given" is intended. -->
+		<RiskyTruthyFalsyComparison errorLevel="suppress"/>
+		<!-- array_values() on lists decoded from JSON is kept as a safeguard. -->
+		<RedundantFunctionCall errorLevel="suppress"/>
+		<!-- Services return the saved entity even where a caller does not need it. -->
+		<PossiblyUnusedReturnValue errorLevel="suppress"/>
+		<PossiblyUnusedParam>
+			<errorLevel type="suppress">
+				<!-- Route parameters (e.g. the SPA catch-all path). -->
+				<directory name="lib/Controller"/>
+			</errorLevel>
+		</PossiblyUnusedParam>
+		<PropertyNotSetInConstructor>
+			<errorLevel type="suppress">
+				<!-- Entity::$id is set by the mapper. -->
+				<directory name="lib/Db"/>
+			</errorLevel>
+		</PropertyNotSetInConstructor>
+		<!-- Entities: Nextcloud's Entity maps untyped protected properties to magic getters/setters. -->
+		<MissingPropertyType>
+			<errorLevel type="suppress">
+				<directory name="lib/Db"/>
+			</errorLevel>
+		</MissingPropertyType>
+		<PossiblyUnusedProperty>
+			<errorLevel type="suppress">
+				<directory name="lib/Db"/>
+			</errorLevel>
+		</PossiblyUnusedProperty>
+		<!-- Classes and methods the framework calls: routes (attributes), migrations, listeners, jobs, commands, DI. -->
+		<UnusedClass>
+			<errorLevel type="suppress">
+				<directory name="lib/AppInfo"/>
+				<directory name="lib/BackgroundJob"/>
+				<directory name="lib/Command"/>
+				<directory name="lib/Controller"/>
+				<directory name="lib/Dashboard"/>
+				<directory name="lib/Migration"/>
+				<directory name="lib/Notification"/>
+			</errorLevel>
+		</UnusedClass>
+		<PossiblyUnusedMethod>
+			<errorLevel type="suppress">
+				<directory name="lib/Controller"/>
+				<directory name="lib/Migration"/>
+				<referencedMethod name="*::__construct"/>
+			</errorLevel>
+		</PossiblyUnusedMethod>
+	</issueHandlers>
 </psalm>

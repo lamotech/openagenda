@@ -16,6 +16,10 @@ Domæne- og applikationslaget kender kun interfacet, så adapteren kan udskiftes
 | `listDocuments(caseId, ?userId): OpenCaseDocument[]` | Dokumenter, **filtreret efter brugerens adgang** | Søgning, punkteditor |
 | `getDocument(documentId, ?userId)` / `listDocumentVersions(documentId, ?userId)` | Metadata og versioner. Seneste version fastlåses i snapshot ved udsendelse | `AgendaService` |
 | `canAccessDocument(?userId, documentId): bool` | **Adgangsbeslutning delegeret til adapteren** (`null` = anonym/offentlig) | Bilagsvalidering, dokument-endpoint |
+| `listDocumentFiles(documentId, ?userId): ?OpenCaseFile[]` / `openDocumentFile(documentId, fileId, ?userId): ?OpenCaseFileContent` (v0.6) | Dokumentets aktuelle filer og en læsestrøm til download. `null` betyder ingen adgang. Anonym (`null`) giver kun dokumenter, der er offentlige nu | `AttachmentService`, `PublicAttachmentService` |
+| `listDocumentFilesDelegated(documentId, userId): ?{document, files}` / `openDocumentFileDelegated(documentId, fileId, userId)` (v0.6) | Læsning på vegne af en bruger, som OpenAgenda selv har givet adgang via udvalgsmedlemsreglen. Adapteren må **kun** returnere dokumenter, der ikke er fortrolige nu. Downloads tilskrives brugeren i sagssystemets auditlog | `AttachmentService` (kun når indstillingen er slået til) |
+| `caseUrl(caseId, userId)` / `documentUrl(documentId, userId)`: `?string` | Link til sagen/dokumentet i OpenCases egen brugerflade (`/apps/opencase/case/{id}`, `/document/{id}`). `null` uden adgang eller i mock | Punktsiden |
+| `officeViewerUrl(documentId, fileId, userId)`: `?string` | Office-fil åbnet i Nextclouds office-visning via OpenCases `FileService::getNextcloudFileId` (brugerens rettigheder). Logges som visning i OpenCase | `AttachmentController` |
 | `journalize(JournalizationRequest): JournalizationResult` | Opret journalpost. **Skal være idempotent på `idempotencyKey`** | `JournalizationService` |
 
 | `isSimulated(): bool` | Om data er simulerede (styrer demo-mærkning i UI) | UI |
@@ -70,8 +74,9 @@ Hvis `opencase` er valgt, men OpenCase-appen ikke er aktiveret, falder OpenAgend
 | `listDocuments` | `DocumentService::listByCase($caseId, $userId)`, som er filtreret af OpenCase |
 | `getDocument`, `canAccessDocument` | `DocumentMapper::findByUuid` + `PermissionService::userHasReadAccessToDocument($userId, …)`. Fejl betyder afvist adgang (fail closed) |
 | Versioner | Et dokuments version er sammensat af `fil-uuid:vN` for dokumentets filer, med checksum. Den fastlåses i snapshot ved udsendelse. Historiske filversioner vises kun for dokumenter med én fil |
+| Filer og download (v0.6) | Bruger: `FileService::listByDocument` og `FileService::download($fileId, $userId)` med OpenCases egen adgangskontrol. Downloadet skrives i OpenCases auditlog (`AuditService::logFileDownloaded`). Anonym: kun når indsigtsgraden er offentlig efter `opencase_public_insight_levels`, via `FileMapper::findByDocument` og `FileService::downloadInternal`. Filen skal høre til dokumentet. Mock: én genereret tekstfil pr. dokument (`<dokument-id>-file1`) |
 | Offentlighed | Indsigtsgrad (dokument, ellers sag) i `opencase_public_insight_levels` giver `public`. **Default: ingen.** Grad 3–4 giver `confidential`, resten `internal` |
-| `journalize` | `DocumentService::create` (kategori `opencase_journal_category_id`, default 3 "Intern", type `opencase_journal_document_type`, default "Referat") + `FileService::upload` af protokollen som HTML. Det sker som den journaliserende bruger, som skal have skriveadgang til sagen i OpenCase. Journalreferencen er OpenCases dokumentnummer |
+| `journalize` | `DocumentService::create` (kategori `opencase_journal_category_id`, default 3 "Intern", type `opencase_journal_document_type`, default "Referat") + `FileService::upload` af protokollen som PDF (fra v0.7; før som HTML). Det sker som den journaliserende bruger, som skal have skriveadgang til sagen i OpenCase. Journalreferencen er OpenCases dokumentnummer |
 | Idempotens | OpenCase har ingen idempotensnøgle. Adapteren lægger en markør `[OA-<12 hex af nøglen>]` i dokumenttitlen og søger efter den, før den opretter. Et dokument uden fil fra et afbrudt forsøg bliver gjort færdigt |
 
 Krav til brugerne: Sagsbehandlere og politikere skal have læseadgang til sagerne i OpenCase, og sekretariatet skal have skriveadgang for at kunne journalisere.
@@ -79,8 +84,7 @@ Krav til brugerne: Sagsbehandlere og politikere skal have læseadgang til sagern
 Begrænsninger:
 - Adapteren afhænger af OpenCases interne klasser, som ikke er en stabil kontrakt. Ved andre versioner end 1.3.x logges en advarsel, og ændrede signaturer giver `OpenCaseException` i stedet for fatale fejl.
 - Samtidige journaliseringer af samme protokol kan i teorien oprette to dokumenter, fordi OpenCase ikke har nogen unik constraint at falde tilbage på.
-- Protokollen journaliseres som HTML, ikke PDF, og dokumentet sættes ikke til status "endelig".
-- Der er ingen download af bilag gennem OpenAgenda.
+- Protokollen journaliseres som PDF (fra v0.7, med underskrifterne). Dokumentet sættes ikke til status "endelig".
 
 Tests:
 - `tests/Unit/InProcessOpenCaseAdapterTest.php` tester mapping, adgang, versioner og idempotens mod stand-ins for OpenCase-services.

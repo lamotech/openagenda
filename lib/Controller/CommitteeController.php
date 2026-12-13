@@ -30,7 +30,7 @@ class CommitteeController extends BaseApiController {
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/committees')]
 	public function index(bool $includeInactive = true): JSONResponse {
 		return $this->handle(fn () => array_map(
-			fn ($c) => $this->view->committee($c),
+			fn ($c) => $this->view->committee($c, $this->auth->currentActor()),
 			$this->committees->list($this->auth->currentActor(), $includeInactive),
 		));
 	}
@@ -38,19 +38,25 @@ class CommitteeController extends BaseApiController {
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/committees/{id}')]
 	public function show(string $id): JSONResponse {
-		return $this->handle(fn () => $this->view->committee($this->committees->get($this->auth->currentActor(), $id)));
+		return $this->handle(fn () => $this->view->committee($this->committees->get($this->auth->currentActor(), $id), $this->auth->currentActor()));
+	}
+
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/committees/{id}/secretariat')]
+	public function secretariat(string $id): JSONResponse {
+		return $this->handle(fn () => $this->committees->secretariatMembers($this->auth->currentActor(), $id));
 	}
 
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/committees')]
 	public function create(): JSONResponse {
-		return $this->handle(fn () => $this->view->committee($this->committees->create($this->auth->currentActor(), $this->body())), Http::STATUS_CREATED);
+		return $this->handle(fn () => $this->view->committee($this->committees->create($this->auth->currentActor(), $this->body()), $this->auth->currentActor()), Http::STATUS_CREATED);
 	}
 
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/committees/{id}')]
 	public function update(string $id): JSONResponse {
-		return $this->handle(fn () => $this->view->committee($this->committees->update($this->auth->currentActor(), $id, $this->body())));
+		return $this->handle(fn () => $this->view->committee($this->committees->update($this->auth->currentActor(), $id, $this->body()), $this->auth->currentActor()));
 	}
 
 	#[NoAdminRequired]

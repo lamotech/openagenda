@@ -8,6 +8,7 @@ use OCA\OpenAgenda\Db\MeetingMapper;
 use OCA\OpenAgenda\Db\PublicationMapper;
 use OCA\OpenAgenda\Domain\Exception\NotFoundException;
 use OCA\OpenAgenda\Domain\Uuid;
+use OCA\OpenAgenda\L10n;
 
 /**
  * Read side of the public portal. Only ever returns the stored, already
@@ -42,16 +43,16 @@ class PublicReadService {
 
 	public function getMeeting(string $meetingUuid): array {
 		if (!Uuid::isValid($meetingUuid)) {
-			throw new NotFoundException('Mødet er ikke offentliggjort.');
+			throw new NotFoundException(L10n::t('The meeting has not been made public.'));
 		}
 		try {
 			$meeting = $this->meetings->findByUuid($meetingUuid);
 		} catch (NotFoundException) {
-			throw new NotFoundException('Mødet er ikke offentliggjort.');
+			throw new NotFoundException(L10n::t('The meeting has not been made public.'));
 		}
 		$publication = $this->publications->findActiveByMeeting($meeting->getId());
 		if ($publication === null) {
-			throw new NotFoundException('Mødet er ikke offentliggjort.');
+			throw new NotFoundException(L10n::t('The meeting has not been made public.'));
 		}
 		$content = $publication->getContentArray();
 		$content['publishedAt'] = $publication->getPublishedAt();

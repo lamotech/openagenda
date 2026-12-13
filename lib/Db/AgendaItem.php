@@ -34,6 +34,8 @@ use OCP\DB\Types;
  * @method void setIsPublic(bool $isPublic)
  * @method int getSortOrder()
  * @method void setSortOrder(int $sortOrder)
+ * @method ?int getItemNumber()
+ * @method void setItemNumber(?int $itemNumber)
  * @method string getStatus()
  * @method void setStatus(string $status)
  * @method ?string getRejectionReason()
@@ -67,6 +69,8 @@ class AgendaItem extends Entity {
 	protected $attachments = null;
 	protected $isPublic = null;
 	protected $sortOrder = null;
+	/** Item number shown to everyone; assigned when the item is sent out (ItemNumberingService). */
+	protected $itemNumber = null;
 	protected $status = null;
 	protected $rejectionReason = null;
 	protected $forwardedFromItemId = null;
@@ -88,6 +92,7 @@ class AgendaItem extends Entity {
 		$this->addType('attachments', Types::TEXT);
 		$this->addType('isPublic', Types::BOOLEAN);
 		$this->addType('sortOrder', Types::INTEGER);
+		$this->addType('itemNumber', Types::INTEGER);
 		$this->addType('status', Types::STRING);
 		$this->addType('rejectionReason', Types::TEXT);
 		$this->addType('forwardedFromItemId', Types::BIGINT);

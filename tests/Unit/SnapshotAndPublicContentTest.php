@@ -102,4 +102,10 @@ final class SnapshotAndPublicContentTest extends TestCase {
 		$this->assertNotSame($uuid, Uuid::v4());
 		$this->assertFalse(Uuid::isValid("x' OR 1=1"));
 	}
+
+	public function testPublicContentKeepsTheTextFormat(): void {
+		$factory = new PublicContentFactory();
+		$this->assertSame('plain', $factory->build($this->snapshot(), null, 1, null)['textFormat'], 'snapshots before v0.8');
+		$this->assertSame('markdown', $factory->build(['textFormat' => 'markdown'] + $this->snapshot(), null, 1, null)['textFormat']);
+	}
 }

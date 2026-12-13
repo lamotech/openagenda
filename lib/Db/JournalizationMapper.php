@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Db;
 
+use OCA\OpenAgenda\L10n;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -15,8 +16,8 @@ class JournalizationMapper extends BaseMapper {
 		parent::__construct($db, 'oa_journalizations', Journalization::class);
 	}
 
-	protected function objectLabel(): string {
-		return 'Journaliseringen';
+	protected function notFoundMessage(): string {
+		return L10n::t('The journalization was not found.');
 	}
 
 	/** @return list<Journalization> */
@@ -33,5 +34,15 @@ class JournalizationMapper extends BaseMapper {
 		$qb->select('*')->from($this->getTableName())
 			->where($qb->expr()->eq('idempotency_key', $qb->createNamedParameter($key)));
 		return $this->findOneOrNull($qb);
+	}
+
+	/** @return list<Journalization> most recently updated first */
+	public function findByStatus(string $status, int $limit = 50): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('status', $qb->createNamedParameter($status)))
+			->orderBy('updated_at', 'DESC')
+			->setMaxResults($limit);
+		return $this->findEntities($qb);
 	}
 }

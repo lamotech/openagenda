@@ -1,0 +1,40 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+SPDX-License-Identifier: GPL-3.0-or-later
+SPDX-License-Identifier: MIT
+SPDX-FileCopyrightText: @fullcalendar/vue3 developers
+SPDX-FileCopyrightText: Adam Shaw
+SPDX-FileCopyrightText: Nextcloud GmbH and Nextcloud contributors
+SPDX-FileCopyrightText: openagenda developers
+SPDX-FileCopyrightText: preact developers
+
+This file is generated from multiple sources. Included packages:
+- @fullcalendar/core
+	- version: 6.1.22
+	- license: MIT
+- @fullcalendar/daygrid
+	- version: 6.1.22
+	- license: MIT
+- @fullcalendar/interaction
+	- version: 6.1.22
+	- license: MIT
+- @fullcalendar/list
+	- version: 6.1.22
+	- license: MIT
+- @fullcalendar/multimonth
+	- version: 6.1.22
+	- license: MIT
+- @fullcalendar/timegrid
+	- version: 6.1.22
+	- license: MIT
+- @fullcalendar/vue3
+	- version: 6.1.22
+	- license: MIT
+- @nextcloud/l10n
+	- version: 3.4.1
+	- license: GPL-3.0-or-later
+- openagenda
+	- version: 1.0.0
+	- license: AGPL-3.0-or-later
+- preact
+	- version: 10.12.1
+	- license: MIT

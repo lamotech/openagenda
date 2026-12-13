@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\OpenAgenda\OpenCase\Mock;
 
 use OCA\OpenAgenda\AppInfo\Application;
+use OCA\OpenAgenda\L10n;
 use OCA\OpenAgenda\OpenCase\Dto\JournalizationRequest;
 use OCA\OpenAgenda\OpenCase\Dto\JournalizationResult;
 use OCA\OpenAgenda\OpenCase\Dto\OpenCaseCase;
@@ -122,12 +123,99 @@ class MockOpenCaseAdapter implements OpenCaseAdapterInterface {
 		return $this->isAllowed($userId, (string)$row['access_level']);
 	}
 
+	/**
+	 * The mock has no real files: every document has one generated text file
+	 * ("<document id>-file1") with fictitious content.
+	 */
+	public function listDocumentFiles(string $documentId, ?string $userId): ?array {
+		$row = $this->fetchDocumentRow($documentId);
+		if ($row === null || !$this->isAllowed($userId, (string)$row['access_level'])) {
+			return null;
+		}
+		return [$this->mockFile($row)];
+	}
+
+	public function openDocumentFile(string $documentId, string $fileId, ?string $userId): ?\OCA\OpenAgenda\OpenCase\Dto\OpenCaseFileContent {
+		$row = $this->fetchDocumentRow($documentId);
+		if ($row === null || !$this->isAllowed($userId, (string)$row['access_level'])) {
+			return null;
+		}
+		return $this->openMockFile($row, $fileId);
+	}
+
+	public function listDocumentFilesDelegated(string $documentId, string $userId): ?array {
+		$row = $this->fetchDocumentRow($documentId);
+		if ($row === null || !$this->isDelegable((string)$row['access_level'])) {
+			return null;
+		}
+		return ['document' => $this->mapDocument($row), 'files' => [$this->mockFile($row)]];
+	}
+
+	public function openDocumentFileDelegated(string $documentId, string $fileId, string $userId): ?\OCA\OpenAgenda\OpenCase\Dto\OpenCaseFileContent {
+		$row = $this->fetchDocumentRow($documentId);
+		if ($row === null || !$this->isDelegable((string)$row['access_level'])) {
+			return null;
+		}
+		return $this->openMockFile($row, $fileId);
+	}
+
+	/** Delegated reads never reach confidential (or unknown) documents. */
+	private function isDelegable(string $accessLevel): bool {
+		return in_array($accessLevel, [OpenCaseDocument::ACCESS_PUBLIC, OpenCaseDocument::ACCESS_INTERNAL], true);
+	}
+
+	private function openMockFile(array $row, string $fileId): ?\OCA\OpenAgenda\OpenCase\Dto\OpenCaseFileContent {
+		$file = $this->mockFile($row);
+		if ($file->id !== $fileId) {
+			return null;
+		}
+		$stream = fopen('php://memory', 'w+b');
+		fwrite($stream, $this->mockContent($row, $file->version));
+		rewind($stream);
+		return new \OCA\OpenAgenda\OpenCase\Dto\OpenCaseFileContent($file, $stream);
+	}
+
+	private function mockFile(array $row): \OCA\OpenAgenda\OpenCase\Dto\OpenCaseFile {
+		$versions = $this->mapVersions((string)$row['versions']);
+		$version = $versions === [] ? 1 : $versions[count($versions) - 1]->versionNumber;
+		$slug = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', (string)$row['title']) ?: '')), '-');
+		return new \OCA\OpenAgenda\OpenCase\Dto\OpenCaseFile(
+			(string)$row['external_id'] . '-file1',
+			($slug === '' ? 'bilag' : $slug) . '.txt',
+			'text/plain',
+			strlen($this->mockContent($row, $version)),
+			$version,
+		);
+	}
+
+	private function mockContent(array $row, int $version): string {
+		return "FIKTIVT BILAG (simuleret OpenCase – demodata)\n\n"
+			. 'Titel: ' . $row['title'] . "\n"
+			. 'Dokumenttype: ' . $row['document_type'] . "\n"
+			. 'Sag: ' . $row['case_external_id'] . "\n"
+			. 'Version: ' . $version . "\n"
+			. 'Adgang: ' . $row['access_level'] . "\n";
+	}
+
+	/** The simulated OpenCase has no user interface to link to. */
+	public function caseUrl(string $caseId, string $userId): ?string {
+		return null;
+	}
+
+	public function documentUrl(string $documentId, string $userId): ?string {
+		return null;
+	}
+
+	public function officeViewerUrl(string $documentId, string $fileId, string $userId): ?string {
+		return null;
+	}
+
 	public function journalize(JournalizationRequest $request): JournalizationResult {
 		if ($this->appConfig->getValueString(Application::APP_ID, self::CONFIG_JOURNALIZE_FAIL, '0') === '1') {
-			throw new OpenCaseException('Simuleret fejl: OpenCase (mock) er ikke tilgængelig.');
+			throw new OpenCaseException(L10n::t('Simulated error: OpenCase (mock) is not available.'));
 		}
 		if ($this->getCase($request->caseId) === null) {
-			throw new OpenCaseException('Sagen ' . $request->caseId . ' findes ikke i OpenCase (mock).');
+			throw new OpenCaseException(L10n::t('The case %s does not exist in OpenCase (mock).', [$request->caseId]));
 		}
 
 		$existing = $this->findJournalRef($request->idempotencyKey);
@@ -159,12 +247,16 @@ class MockOpenCaseAdapter implements OpenCaseAdapterInterface {
 					return new JournalizationResult($existing, true);
 				}
 			}
-			throw new OpenCaseException('Journalisering i OpenCase (mock) mislykkedes.', 0, $e);
+			throw new OpenCaseException(L10n::t('Journalization in OpenCase (mock) failed.'), 0, $e);
 		}
 		return new JournalizationResult($reference, false);
 	}
 
-	/** Number of journal entries for a case (diagnostics/tests). */
+	/**
+	 * Number of journal entries for a case (diagnostics/tests).
+	 *
+	 * @psalm-api
+	 */
 	public function countJournalEntries(string $caseId): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select($qb->func()->count('*', 'cnt'))->from('oa_mock_journal')

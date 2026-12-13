@@ -5,11 +5,13 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import ErrorNote from './ErrorNote.vue'
 import { get, toApiError, type ApiError } from '../api'
+import { t } from '../l10n'
+import type { OpenCaseCase, OpenCaseSearchResult } from '../types'
 
 const props = defineProps<{ actionLabel: string, initialQuery?: string }>()
-const emit = defineEmits<{ select: [caseData: any] }>()
+const emit = defineEmits<{ select: [caseData: OpenCaseCase] }>()
 const query = ref(props.initialQuery ?? '')
-const results = ref<any[] | null>(null)
+const results = ref<OpenCaseCase[] | null>(null)
 const adapter = ref('')
 const loading = ref(false)
 const error = ref<ApiError | null>(null)
@@ -18,7 +20,7 @@ async function search() {
 	loading.value = true
 	error.value = null
 	try {
-		const data = await get('/opencase/cases', { q: query.value })
+		const data = await get<OpenCaseSearchResult>('/opencase/cases', { q: query.value })
 		results.value = data.results
 		adapter.value = data.adapter
 	} catch (e) {
@@ -28,27 +30,32 @@ async function search() {
 	}
 }
 
-onMounted(search)
+// The result list stays empty until the user searches (unless a query is given).
+onMounted(() => {
+	if (query.value.trim()) {
+		search()
+	}
+})
 </script>
 
 <template>
 	<div>
 		<form :class="$style.searchBar" role="search" @submit.prevent="search">
-			<NcTextField v-model="query" label="Søg på sagsnummer, titel eller beskrivelse" />
-			<NcButton type="submit" variant="primary" :disabled="loading">
-				Søg
+			<NcTextField v-model="query" :class="$style.searchField" :label="t('Search by case number, title or description')" />
+			<NcButton :class="$style.searchButton" type="submit" variant="primary" :disabled="loading">
+				{{ t('Search') }}
 			</NcButton>
 		</form>
 		<p v-if="adapter === 'mock'" :class="$style.muted">
-			Søgningen bruger den simulerede OpenCase-adapter (fiktive demodata).
+			{{ t('The search uses the simulated OpenCase adapter (fictitious demo data).') }}
 		</p>
 		<p v-else-if="adapter" :class="$style.muted">
-			Søgningen sker i OpenCase med dine egne rettigheder. Du ser kun sager og dokumenter, du har adgang til.
+			{{ t('The search runs in OpenCase with your own permissions. You only see cases and documents you have access to.') }}
 		</p>
 		<ErrorNote :error="error" />
 		<NcLoadingIcon v-if="loading" :size="32" />
 		<p v-else-if="results && !results.length">
-			Ingen sager fundet.
+			{{ t('No cases found.') }}
 		</p>
 		<ul v-else-if="results" :class="$style.results">
 			<li v-for="c in results" :key="c.id" :class="$style.case">
@@ -60,18 +67,18 @@ onMounted(search)
 					{{ c.description }}
 				</p>
 				<p v-if="c.responsibleUnit" :class="$style.muted">
-					Ansvarlig enhed: {{ c.responsibleUnit }}
+					{{ t('Responsible unit: {unit}', { unit: c.responsibleUnit }) }}
 				</p>
 				<details v-if="c.documents.length">
-					<summary>Dokumenter ({{ c.documents.length }})</summary>
+					<summary>{{ t('Documents ({count})', { count: c.documents.length }) }}</summary>
 					<ul>
 						<li v-for="d in c.documents" :key="d.id">
-							{{ d.title }} – {{ d.documentType }}, version {{ d.latestVersion?.versionNumber ?? '?' }} ({{ d.accessLevel }})
+							{{ d.title }} – {{ d.documentType }}, {{ t('version {version}', { version: d.latestVersion?.versionNumber ?? '?' }) }} ({{ d.accessLevel }})
 						</li>
 					</ul>
 				</details>
 				<p v-else :class="$style.muted">
-					Ingen dokumenter, du har adgang til.
+					{{ t('No documents you have access to.') }}
 				</p>
 				<NcButton variant="secondary" @click="emit('select', c)">
 					{{ actionLabel }}
@@ -87,6 +94,15 @@ onMounted(search)
 	gap: 8px;
 	align-items: flex-end;
 	max-width: 640px;
+}
+
+.searchField {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.searchButton {
+	flex-shrink: 0;
 }
 
 .results {

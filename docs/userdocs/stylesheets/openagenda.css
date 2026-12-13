@@ -1,0 +1,102 @@
+:root {
+  --openagenda-primary: #660033;
+  --openagenda-primary-dark: #4d0026;
+  --openagenda-background: #ffffff;
+  --openagenda-foreground: #171717;
+
+  --md-primary-fg-color: var(--openagenda-primary);
+  --md-primary-fg-color--dark: var(--openagenda-primary-dark);
+  --md-accent-fg-color: var(--openagenda-primary);
+  --md-default-bg-color: var(--openagenda-background);
+  --md-default-fg-color: var(--openagenda-foreground);
+}
+
+/* Font */
+body,
+input,
+button,
+textarea,
+select {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Header */
+.md-header {
+  background-color: var(--openagenda-primary);
+  color: #ffffff;
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.1);
+}
+
+/* Tabs under header */
+.md-tabs {
+  background-color: var(--openagenda-primary);
+  color: #ffffff;
+}
+
+/* Logo */
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  width: auto;
+  height: 2rem;
+}
+
+/* Navigation links */
+.md-nav__link:hover,
+.md-nav__link--active {
+  color: var(--openagenda-primary);
+}
+
+/* Links in content */
+.md-typeset a {
+  color: var(--openagenda-primary);
+}
+
+.md-typeset a:hover {
+  color: var(--openagenda-primary-dark);
+}
+
+/* Headings */
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  color: var(--openagenda-foreground);
+  font-weight: 700;
+}
+
+/* Primary buttons */
+.md-typeset .md-button--primary {
+  background-color: var(--openagenda-primary);
+  border-color: var(--openagenda-primary);
+  color: #ffffff;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.1);
+}
+
+.md-typeset .md-button--primary:hover {
+  background-color: var(--openagenda-primary-dark);
+  border-color: var(--openagenda-primary-dark);
+}
+
+/* Secondary buttons */
+.md-typeset .md-button:not(.md-button--primary) {
+  border-color: var(--openagenda-primary);
+  color: var(--openagenda-primary);
+  border-radius: 0.5rem;
+}
+
+/* Search focus */
+.md-search__form {
+  border-radius: 0.5rem;
+}
+
+/* Information boxes */
+.md-typeset .admonition,
+.md-typeset details {
+  border-radius: 0.5rem;
+}
+
+/* Footer */
+.md-footer {
+  background-color: var(--openagenda-primary);
+  color: #ffffff;
+}

@@ -62,6 +62,7 @@ final class PublicContentFactory {
 
 		return [
 			'schema' => self::SCHEMA_VERSION,
+			'textFormat' => ($snapshot['textFormat'] ?? null) === 'markdown' ? 'markdown' : 'plain',
 			'municipality' => (string)($snapshot['municipality'] ?? ''),
 			'committee' => [
 				'name' => (string)($snapshot['committee']['name'] ?? ''),
@@ -103,6 +104,7 @@ final class PublicContentFactory {
 			$result[] = [
 				'committeeName' => (string)($treatment['committeeName'] ?? ''),
 				'meetingStartsAt' => $treatment['meetingStartsAt'] ?? null,
+				'decisionType' => $treatment['decisionType'] ?? null,
 				'decisionLabel' => $treatment['decisionLabel'] ?? null,
 				'decisionText' => $treatment['decisionText'] ?? null,
 			];

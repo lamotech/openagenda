@@ -10,6 +10,7 @@ use OCA\OpenAgenda\Domain\Enum\TreatmentStatus;
 use OCA\OpenAgenda\Domain\Exception\ConflictException;
 use OCA\OpenAgenda\Domain\Exception\InvalidTransitionException;
 use OCA\OpenAgenda\Domain\Exception\ValidationException;
+use OCA\OpenAgenda\L10n;
 
 /**
  * Rules for forwarding ("videreførelse") a treated agenda item to another committee.
@@ -27,28 +28,28 @@ final class ForwardingRules {
 		bool $hasPoliticalCase,
 	): void {
 		if ($sourceTreatmentStatus === TreatmentStatus::Forwarded) {
-			throw new ConflictException('Punktet er allerede videreført.');
+			throw new ConflictException(L10n::t('The item has already been forwarded.'));
 		}
 		if ($sourceTreatmentStatus !== TreatmentStatus::Decided || $sourceDecision === null) {
-			throw new InvalidTransitionException('Punktet skal være behandlet, før det kan videreføres.');
+			throw new InvalidTransitionException(L10n::t('The item must be decided before it can be forwarded.'));
 		}
 		if (!$sourceDecision->allowsForwarding()) {
-			throw new InvalidTransitionException('Et udsat punkt kan ikke videreføres.');
+			throw new InvalidTransitionException(L10n::t('A postponed item cannot be forwarded.'));
 		}
 		if (!$hasPoliticalCase) {
-			throw new ValidationException(['meetingId' => 'Kun punkter med en sagsreference kan videreføres.']);
+			throw new ValidationException(['meetingId' => L10n::t('Only items with a case reference can be forwarded.')]);
 		}
 		if ($sourceCommitteeId === $targetCommitteeId) {
-			throw new ValidationException(['meetingId' => 'Punktet skal videreføres til et andet udvalg.']);
+			throw new ValidationException(['meetingId' => L10n::t('The item must be forwarded to another committee.')]);
 		}
 		if (!$targetCommitteeActive) {
-			throw new ValidationException(['meetingId' => 'Det valgte udvalg er ikke aktivt.']);
+			throw new ValidationException(['meetingId' => L10n::t('The selected committee is not active.')]);
 		}
 		if (!$targetMeetingStatus->isOpenForSubmissions()) {
-			throw new ValidationException(['meetingId' => 'Det valgte møde modtager ikke flere punkter (dagsordenen er udsendt).']);
+			throw new ValidationException(['meetingId' => L10n::t('The selected meeting accepts no more items (the agenda has been published).')]);
 		}
 		if ($targetMeetingStartsAt <= $sourceMeetingStartsAt) {
-			throw new ValidationException(['meetingId' => 'Det valgte møde skal ligge efter det nuværende møde.']);
+			throw new ValidationException(['meetingId' => L10n::t('The selected meeting must be after the current meeting.')]);
 		}
 	}
 }

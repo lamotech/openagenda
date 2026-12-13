@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\OpenAgenda\OpenCase;
 
 use OCA\OpenAgenda\AppInfo\Application;
+use OCA\OpenAgenda\L10n;
 use OCA\OpenAgenda\OpenCase\InProcess\InProcessOpenCaseAdapter;
 use OCA\OpenAgenda\OpenCase\Mock\MockOpenCaseAdapter;
 use OCP\App\IAppManager;
@@ -43,7 +44,7 @@ class OpenCaseAdapterFactory {
 	}
 
 	public function openCaseVersion(): ?string {
-		return $this->appManager->isInstalled('opencase') ? $this->appManager->getAppVersion('opencase') : null;
+		return $this->appManager->isEnabledForAnyone('opencase') ? $this->appManager->getAppVersion('opencase') : null;
 	}
 
 	public function create(): OpenCaseAdapterInterface {
@@ -52,7 +53,7 @@ class OpenCaseAdapterFactory {
 		}
 		if (!$this->isOpenCaseAvailable()) {
 			$this->logger->error('OpenAgenda is configured to use OpenCase, but the opencase app is not enabled.');
-			return new UnavailableOpenCaseAdapter('OpenAgenda er sat op til at bruge OpenCase, men OpenCase-appen er ikke aktiveret.');
+			return new UnavailableOpenCaseAdapter(L10n::t('OpenAgenda is set up to use OpenCase, but the OpenCase app is not enabled.'));
 		}
 		$version = (string)$this->openCaseVersion();
 		if (!str_starts_with($version, InProcessOpenCaseAdapter::SUPPORTED_VERSION_PREFIX)) {

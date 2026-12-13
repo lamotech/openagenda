@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace OCA\OpenAgenda\Db;
 
 use OCA\OpenAgenda\Domain\Exception\ImmutableRecordException;
+use OCA\OpenAgenda\L10n;
 use OCP\AppFramework\Db\Entity;
-use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
 /**
@@ -19,23 +19,23 @@ class AuditEventMapper extends BaseMapper {
 		parent::__construct($db, 'oa_audit_events', AuditEvent::class);
 	}
 
-	protected function objectLabel(): string {
-		return 'Audit-hændelsen';
+	protected function notFoundMessage(): string {
+		return L10n::t('The audit event was not found.');
 	}
 
 	public function update(Entity $entity): Entity {
-		throw new ImmutableRecordException('Auditloggen kan ikke ændres.');
+		throw new ImmutableRecordException(L10n::t('The audit log cannot be changed.'));
 	}
 
 	public function insertOrUpdate(Entity $entity): Entity {
 		if ($entity->getId() !== null) {
-			throw new ImmutableRecordException('Auditloggen kan ikke ændres.');
+			throw new ImmutableRecordException(L10n::t('The audit log cannot be changed.'));
 		}
 		return $this->insert($entity);
 	}
 
 	public function delete(Entity $entity): Entity {
-		throw new ImmutableRecordException('Auditloggen kan ikke ændres.');
+		throw new ImmutableRecordException(L10n::t('The audit log cannot be changed.'));
 	}
 
 	/** @return list<AuditEvent> newest first */
@@ -55,14 +55,4 @@ class AuditEventMapper extends BaseMapper {
 		return $this->findEntities($qb);
 	}
 
-	public function countByActionAndObject(string $action, string $objectId): int {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->func()->count('*', 'cnt'))->from($this->getTableName())
-			->where($qb->expr()->eq('action', $qb->createNamedParameter($action)))
-			->andWhere($qb->expr()->eq('object_id', $qb->createNamedParameter($objectId)));
-		$result = $qb->executeQuery();
-		$count = (int)$result->fetchOne();
-		$result->closeCursor();
-		return $count;
-	}
 }

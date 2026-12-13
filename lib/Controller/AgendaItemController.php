@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Controller;
 
+use OCA\OpenAgenda\OpenCase\OpenCaseAdapterInterface;
 use OCA\OpenAgenda\Service\AgendaItemService;
 use OCA\OpenAgenda\Service\AuthorizationService;
 use OCA\OpenAgenda\Service\MeetingService;
@@ -26,8 +27,16 @@ class AgendaItemController extends BaseApiController {
 		private TreatmentService $treatments,
 		private MeetingService $meetings,
 		private ViewBuilder $view,
+		private OpenCaseAdapterInterface $openCase,
 	) {
 		parent::__construct($appName, $request, $auth, $logger);
+	}
+
+	/** Items across meetings: ?filter=awaiting (submitted, for reviewers) or ?filter=mine[&status=draft]. */
+	#[NoAdminRequired]
+	#[FrontpageRoute(verb: 'GET', url: '/api/v1/items')]
+	public function index(string $filter = '', ?string $status = null): JSONResponse {
+		return $this->handle(fn () => $this->view->itemSummaries($this->items->overview($this->auth->currentActor(), $filter, $status)));
 	}
 
 	#[NoAdminRequired]
@@ -48,8 +57,35 @@ class AgendaItemController extends BaseApiController {
 			$data = $this->view->item($actor, $item);
 			$data['meeting'] = $this->view->meeting($this->meetings->get($actor, $data['meetingId']));
 			$data['history'] = $this->treatments->historyForItem($actor, $id);
+			$data['openCaseLinks'] = $this->openCaseLinks($actor->requireUserId(), $data);
 			return $data;
 		});
+	}
+
+	/**
+	 * Links into OpenCase's own UI for the case and the attachments, computed with
+	 * the user's OpenCase permissions (no link when the user cannot open it there).
+	 *
+	 * @return array{case: ?string, documents: array<string, string>}
+	 */
+	private function openCaseLinks(string $userId, array $item): array {
+		$links = ['case' => null, 'documents' => []];
+		try {
+			$caseId = (string)($item['case']['opencaseCaseId'] ?? '');
+			if ($caseId !== '') {
+				$links['case'] = $this->openCase->caseUrl($caseId, $userId);
+			}
+			foreach ($item['attachments'] as $attachment) {
+				$documentId = (string)($attachment['documentId'] ?? '');
+				$url = $documentId === '' ? null : $this->openCase->documentUrl($documentId, $userId);
+				if ($url !== null) {
+					$links['documents'][$documentId] = $url;
+				}
+			}
+		} catch (\Throwable $e) {
+			$this->logger->warning('OpenAgenda: OpenCase links could not be built', ['exception' => $e]);
+		}
+		return $links;
 	}
 
 	#[NoAdminRequired]
@@ -99,10 +135,10 @@ class AgendaItemController extends BaseApiController {
 
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/v1/items/{id}/move')]
-	public function move(string $id, string $direction = ''): JSONResponse {
-		return $this->handle(function () use ($id, $direction) {
+	public function move(string $id, string $direction = '', ?int $position = null): JSONResponse {
+		return $this->handle(function () use ($id, $direction, $position) {
 			$actor = $this->auth->currentActor();
-			$this->items->move($actor, $id, $direction);
+			$this->items->move($actor, $id, $direction, $position);
 			$meetingUuid = $this->view->item($actor, $this->items->get($actor, $id))['meetingId'];
 			$meeting = $this->meetings->get($actor, $meetingUuid);
 			return $this->view->items($actor, $meeting, $this->items->listForMeeting($actor, $meeting));

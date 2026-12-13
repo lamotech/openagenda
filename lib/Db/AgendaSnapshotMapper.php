@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\OpenAgenda\Db;
 
 use OCA\OpenAgenda\Domain\Exception\ImmutableRecordException;
+use OCA\OpenAgenda\L10n;
 use OCP\AppFramework\Db\Entity;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -19,23 +20,23 @@ class AgendaSnapshotMapper extends BaseMapper {
 		parent::__construct($db, 'oa_snapshots', AgendaSnapshot::class);
 	}
 
-	protected function objectLabel(): string {
-		return 'Dagsordensversionen';
+	protected function notFoundMessage(): string {
+		return L10n::t('The agenda version was not found.');
 	}
 
 	public function update(Entity $entity): Entity {
-		throw new ImmutableRecordException('En udsendt dagsorden kan ikke ændres. Udsend en ny version.');
+		throw new ImmutableRecordException(L10n::t('A published agenda cannot be changed. Publish a new version.'));
 	}
 
 	public function insertOrUpdate(Entity $entity): Entity {
 		if ($entity->getId() !== null) {
-			throw new ImmutableRecordException('En udsendt dagsorden kan ikke ændres. Udsend en ny version.');
+			throw new ImmutableRecordException(L10n::t('A published agenda cannot be changed. Publish a new version.'));
 		}
 		return $this->insert($entity);
 	}
 
 	public function delete(Entity $entity): Entity {
-		throw new ImmutableRecordException('En udsendt dagsorden kan ikke slettes.');
+		throw new ImmutableRecordException(L10n::t('A published agenda cannot be deleted.'));
 	}
 
 	/** @return list<AgendaSnapshot> newest first */

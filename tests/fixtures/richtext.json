@@ -1,0 +1,176 @@
+[
+    {
+        "name": "plain text with line breaks",
+        "markdown": "Første linje\nAnden linje\n\nNyt afsnit",
+        "html": "<p>Første linje<br>\nAnden linje</p>\n<p>Nyt afsnit</p>",
+        "plain": "Første linje\nAnden linje\nNyt afsnit"
+    },
+    {
+        "name": "html is escaped",
+        "markdown": "<script>alert(1)</script> & <b onclick=\"x\">fed</b>",
+        "html": "<p>&lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;b onclick=&quot;x&quot;&gt;fed&lt;/b&gt;</p>",
+        "plain": "<script>alert(1)</script> & <b onclick=\"x\">fed</b>"
+    },
+    {
+        "name": "emphasis",
+        "markdown": "**fed**, *kursiv*, _kursiv_, __understreget__, ~~slettet~~ og `kode <x>`",
+        "html": "<p><strong>fed</strong>, <em>kursiv</em>, <em>kursiv</em>, <u>understreget</u>, <del>slettet</del> og <code>kode &lt;x&gt;</code></p>",
+        "plain": "fed, kursiv, kursiv, understreget, slettet og kode <x>"
+    },
+    {
+        "name": "intraword underscore",
+        "markdown": "snake_case_name og 2_000_000",
+        "html": "<p>snake_case_name og 2_000_000</p>",
+        "plain": "snake_case_name og 2_000_000"
+    },
+    {
+        "name": "headings",
+        "markdown": "# Overskrift\n## Under *overskrift*\n#ikke en overskrift",
+        "html": "<h4>Overskrift</h4>\n<h5>Under <em>overskrift</em></h5>\n<p>#ikke en overskrift</p>",
+        "plain": "Overskrift\nUnder overskrift\n#ikke en overskrift"
+    },
+    {
+        "name": "bullet list",
+        "markdown": "Indledning:\n- et\n- to\n  fortsat\n- tre",
+        "html": "<p>Indledning:</p>\n<ul><li>et</li><li>to<br>\nfortsat</li><li>tre</li></ul>",
+        "plain": "Indledning:\n• et\n• to\nfortsat\n• tre"
+    },
+    {
+        "name": "ordered list with start",
+        "markdown": "3. tredje\n4. fjerde",
+        "html": "<ol start=\"3\"><li>tredje</li><li>fjerde</li></ol>",
+        "plain": "3. tredje\n4. fjerde"
+    },
+    {
+        "name": "nested list",
+        "markdown": "- a\n  - a1\n  - a2\n- b\n  1. b1",
+        "html": "<ul><li>a\n<ul><li>a1</li><li>a2</li></ul></li><li>b\n<ol><li>b1</li></ol></li></ul>",
+        "plain": "• a\n  • a1\n  • a2\n• b\n  1. b1"
+    },
+    {
+        "name": "nested under ordered",
+        "markdown": "1. Første\n   - under\n2. Anden",
+        "html": "<ol><li>Første\n<ul><li>under</li></ul></li><li>Anden</li></ol>",
+        "plain": "1. Første\n  • under\n2. Anden"
+    },
+    {
+        "name": "task list",
+        "markdown": "- [ ] åben\n- [x] færdig",
+        "html": "<ul><li class=\"task\">☐ åben</li><li class=\"task\">☑ færdig</li></ul>",
+        "plain": "[ ] åben\n[x] færdig"
+    },
+    {
+        "name": "loose list",
+        "markdown": "- et\n\n- to",
+        "html": "<ul><li>et</li><li>to</li></ul>",
+        "plain": "• et\n• to"
+    },
+    {
+        "name": "list item with two paragraphs",
+        "markdown": "- et\n\n  mere tekst\n- to",
+        "html": "<ul><li><p>et</p>\n<p>mere tekst</p></li><li>to</li></ul>",
+        "plain": "• et\n  mere tekst\n• to"
+    },
+    {
+        "name": "quote",
+        "markdown": "> citat\n> med *fed*\n\nefter",
+        "html": "<blockquote><p>citat<br>\nmed <em>fed</em></p></blockquote>\n<p>efter</p>",
+        "plain": "  citat\nmed fed\nefter"
+    },
+    {
+        "name": "code fence",
+        "markdown": "```\n<b>kode</b>\n  **ikke fed**\n```",
+        "html": "<pre><code>&lt;b&gt;kode&lt;/b&gt;\n  **ikke fed**</code></pre>",
+        "plain": "<b>kode</b>\n  **ikke fed**"
+    },
+    {
+        "name": "rule",
+        "markdown": "over\n\n---\n\nunder",
+        "html": "<p>over</p>\n<hr>\n<p>under</p>",
+        "plain": "over\nunder"
+    },
+    {
+        "name": "table",
+        "markdown": "| Post | Beløb |\n|---|---:|\n| Drift | 1.000 kr. |\n| Anlæg \\| reserve | **2.000** kr. |",
+        "html": "<table><thead><tr><th>Post</th><th>Beløb</th></tr></thead><tbody><tr><td>Drift</td><td>1.000 kr.</td></tr><tr><td>Anlæg | reserve</td><td><strong>2.000</strong> kr.</td></tr></tbody></table>",
+        "plain": "Post | Beløb\nDrift | 1.000 kr.\nAnlæg | reserve | 2.000 kr."
+    },
+    {
+        "name": "callout",
+        "markdown": "::: info\nBemærk **dette**\n:::",
+        "html": "<div class=\"callout callout-info\"><p>Bemærk <strong>dette</strong></p></div>",
+        "plain": "  Bemærk dette"
+    },
+    {
+        "name": "links",
+        "markdown": "[Kommunen](https://example.dk/a?b=1&c=2) og [farlig](javascript:alert(1)) og [mail](mailto:a@example.dk)",
+        "html": "<p><a href=\"https://example.dk/a?b=1&amp;c=2\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">Kommunen</a> og farlig) og <a href=\"mailto:a@example.dk\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">mail</a></p>",
+        "plain": "Kommunen (https://example.dk/a?b=1&c=2) og farlig) og mail (mailto:a@example.dk)"
+    },
+    {
+        "name": "autolink",
+        "markdown": "Se https://example.dk/side. Og (https://example.dk/x) og <https://example.dk/y>",
+        "html": "<p>Se <a href=\"https://example.dk/side\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">https://example.dk/side</a>. Og (<a href=\"https://example.dk/x\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">https://example.dk/x</a>) og <a href=\"https://example.dk/y\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">https://example.dk/y</a></p>",
+        "plain": "Se https://example.dk/side. Og (https://example.dk/x) og https://example.dk/y"
+    },
+    {
+        "name": "image becomes alt text",
+        "markdown": "![Kort over området](https://example.dk/kort.png)",
+        "html": "<p>Kort over området</p>",
+        "plain": "Kort over området"
+    },
+    {
+        "name": "escapes",
+        "markdown": "\\*ikke kursiv\\* og 1\\. punkt og \\<tag\\>",
+        "html": "<p>*ikke kursiv* og 1. punkt og &lt;tag&gt;</p>",
+        "plain": "*ikke kursiv* og 1. punkt og <tag>"
+    },
+    {
+        "name": "hard breaks",
+        "markdown": "linje med backslash\\\nlinje med mellemrum  \nsidste",
+        "html": "<p>linje med backslash<br>\nlinje med mellemrum<br>\nsidste</p>",
+        "plain": "linje med backslash\nlinje med mellemrum\nsidste"
+    },
+    {
+        "name": "link label with emphasis",
+        "markdown": "[**fed** link](https://example.dk)",
+        "html": "<p><a href=\"https://example.dk\" rel=\"noopener noreferrer nofollow\" target=\"_blank\"><strong>fed</strong> link</a></p>",
+        "plain": "fed link (https://example.dk)"
+    },
+    {
+        "name": "attribute injection",
+        "markdown": "[x](https://example.dk/\"onmouseover=\"alert(1))",
+        "html": "<p><a href=\"https://example.dk/&quot;onmouseover=&quot;alert(1\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">x</a>)</p>",
+        "plain": "x (https://example.dk/\"onmouseover=\"alert(1))"
+    },
+    {
+        "name": "empty",
+        "markdown": "",
+        "html": "",
+        "plain": ""
+    },
+    {
+        "name": "windows line endings",
+        "markdown": "a\r\nb\r\n\r\nc",
+        "html": "<p>a<br>\nb</p>\n<p>c</p>",
+        "plain": "a\nb\nc"
+    },
+    {
+        "name": "danish characters",
+        "markdown": "Æblegrød på **Ørbæk** Å",
+        "html": "<p>Æblegrød på <strong>Ørbæk</strong> Å</p>",
+        "plain": "Æblegrød på Ørbæk Å"
+    },
+    {
+        "name": "numbers are not lists inside paragraph",
+        "markdown": "Budget for 2026. Tal: 1.000",
+        "html": "<p>Budget for 2026. Tal: 1.000</p>",
+        "plain": "Budget for 2026. Tal: 1.000"
+    },
+    {
+        "name": "list after paragraph",
+        "markdown": "Udvalget beslutter, at:\n1. planen godkendes\n2. sagen sendes videre",
+        "html": "<p>Udvalget beslutter, at:</p>\n<ol><li>planen godkendes</li><li>sagen sendes videre</li></ol>",
+        "plain": "Udvalget beslutter, at:\n1. planen godkendes\n2. sagen sendes videre"
+    }
+]

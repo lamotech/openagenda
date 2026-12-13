@@ -6,6 +6,7 @@ namespace OCA\OpenAgenda\Db;
 
 use OCA\OpenAgenda\Domain\Enum\ProtocolStatus;
 use OCA\OpenAgenda\Domain\Exception\ImmutableRecordException;
+use OCA\OpenAgenda\L10n;
 use OCP\AppFramework\Db\Entity;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -21,8 +22,8 @@ class ProtocolMapper extends BaseMapper {
 		parent::__construct($db, 'oa_protocols', Protocol::class);
 	}
 
-	protected function objectLabel(): string {
-		return 'Protokollen';
+	protected function notFoundMessage(): string {
+		return L10n::t('The protocol was not found.');
 	}
 
 	public function update(Entity $entity): Entity {
@@ -43,7 +44,7 @@ class ProtocolMapper extends BaseMapper {
 		$status = $result->fetchOne();
 		$result->closeCursor();
 		if ($status === ProtocolStatus::Approved->value) {
-			throw new ImmutableRecordException('En godkendt protokol kan ikke ændres. Generér en ny version.');
+			throw new ImmutableRecordException(L10n::t('An approved protocol cannot be changed. Generate a new version.'));
 		}
 	}
 

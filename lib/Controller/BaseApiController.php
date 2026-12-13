@@ -9,6 +9,7 @@ use OCA\OpenAgenda\Domain\Exception\ForbiddenException;
 use OCA\OpenAgenda\Domain\Exception\InvalidTransitionException;
 use OCA\OpenAgenda\Domain\Exception\NotFoundException;
 use OCA\OpenAgenda\Domain\Exception\ValidationException;
+use OCA\OpenAgenda\L10n;
 use OCA\OpenAgenda\OpenCase\OpenCaseException;
 use OCA\OpenAgenda\Service\AuthorizationService;
 use OCP\AppFramework\Controller;
@@ -33,6 +34,7 @@ abstract class BaseApiController extends Controller {
 
 	/**
 	 * @param callable(): mixed $fn returns response data
+	 * @param Http::STATUS_* $successStatus
 	 */
 	protected function handle(callable $fn, int $successStatus = Http::STATUS_OK): JSONResponse {
 		try {
@@ -51,7 +53,7 @@ abstract class BaseApiController extends Controller {
 			return new JSONResponse(['error' => 'OpenCase: ' . $e->getMessage()], Http::STATUS_BAD_GATEWAY);
 		} catch (\Throwable $e) {
 			$this->logger->error('OpenAgenda: unexpected error', ['exception' => $e]);
-			return new JSONResponse(['error' => 'Der opstod en uventet fejl. Prøv igen, eller kontakt en administrator.'], Http::STATUS_INTERNAL_SERVER_ERROR);
+			return new JSONResponse(['error' => L10n::t('An unexpected error occurred. Try again, or contact an administrator.')], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
 	}
 

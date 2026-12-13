@@ -105,13 +105,13 @@ class DemoSeeder {
 				$log("Møde findes: {$data['committee']} – {$data['title']}");
 				continue;
 			}
-			$start = $today->modify('+' . $data['days'] . ' days')->setTime($data['hour'], $data['minute']);
+			$start = self::shift($today, $data['days'] . ' days')->setTime($data['hour'], $data['minute']);
 			$meeting = new Meeting();
 			$meeting->setUuid(Uuid::v4());
 			$meeting->setCommitteeId($committee->getId());
 			$meeting->setTitle($data['title']);
 			$meeting->setStartsAt($start->getTimestamp());
-			$meeting->setEndsAt($start->modify('+' . $data['durationHours'] . ' hours')->getTimestamp());
+			$meeting->setEndsAt(self::shift($start, $data['durationHours'] . ' hours')->getTimestamp());
 			$meeting->setLocation($data['location']);
 			$meeting->setStatus(MeetingStatus::Planned->value);
 			$meeting->setCreatedBy(self::SYSTEM_USER);
@@ -185,9 +185,9 @@ class DemoSeeder {
 	 */
 	public function purgeAll(callable $log): void {
 		$tables = [
-			'oa_publications', 'oa_journalizations', 'oa_protocols', 'oa_snapshots', 'oa_decisions',
-			'oa_treatments', 'oa_agenda_items', 'oa_pol_cases', 'oa_meetings', 'oa_committees',
-			'oa_audit_events', 'oa_mock_journal', 'oa_mock_documents', 'oa_mock_cases',
+			'oa_publications', 'oa_journalizations', 'oa_protocol_signatures', 'oa_protocols', 'oa_snapshots', 'oa_decisions',
+			'oa_treatments', 'oa_follow_ups', 'oa_item_access', 'oa_agenda_items', 'oa_pol_cases', 'oa_meetings', 'oa_committee_members', 'oa_politicians', 'oa_committees',
+			'oa_audit_events', 'oa_reminders', 'oa_mock_journal', 'oa_mock_documents', 'oa_mock_cases',
 		];
 		$this->db->beginTransaction();
 		try {
@@ -201,5 +201,13 @@ class DemoSeeder {
 			$this->db->rollBack();
 			throw $e;
 		}
+	}
+
+	private static function shift(\DateTimeImmutable $date, string $offset): \DateTimeImmutable {
+		$result = $date->modify(($offset[0] === '-' ? '' : '+') . $offset);
+		if ($result === false) {
+			throw new \InvalidArgumentException('Invalid date offset: ' . $offset);
+		}
+		return $result;
 	}
 }

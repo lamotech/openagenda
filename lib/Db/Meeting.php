@@ -60,4 +60,9 @@ class Meeting extends Entity {
 		$this->addType('createdAt', Types::BIGINT);
 		$this->addType('updatedAt', Types::BIGINT);
 	}
+
+	/** Day of the meeting (YYYY-MM-DD, municipality time zone); decides who was a committee member. */
+	public function localDate(): string {
+		return \OCA\OpenAgenda\Domain\LocalDate::fromTimestamp((int)$this->getStartsAt());
+	}
 }

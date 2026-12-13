@@ -27,6 +27,6 @@ final class ContentHasher {
 		if (!array_is_list($value)) {
 			ksort($value);
 		}
-		return array_map([self::class, 'sortKeys'], $value);
+		return array_map(static fn (mixed $item): mixed => self::sortKeys($item), $value);
 	}
 }

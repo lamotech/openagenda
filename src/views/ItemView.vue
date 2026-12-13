@@ -1,37 +1,90 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { mdiAccountCancel, mdiCash, mdiClipboardCheckOutline, mdiFileDocumentOutline, mdiGavel, mdiHistory, mdiInformationOutline, mdiOpenInNew, mdiScaleBalance, mdiThumbUpOutline } from '@mdi/js'
 import { useRouter } from 'vue-router'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import AuditList from '../components/AuditList.vue'
+import AttachmentFiles from '../components/AttachmentFiles.vue'
+import FollowUpDialog from '../components/FollowUpDialog.vue'
+import FollowUpList from '../components/FollowUpList.vue'
 import ErrorNote from '../components/ErrorNote.vue'
+import RichTextView from '../components/RichTextView.vue'
+import ItemAccessPanel from '../components/ItemAccessPanel.vue'
 import PageHeader from '../components/PageHeader.vue'
+import PillTabs, { type PillTab } from '../components/PillTabs.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { del, get, post, toApiError, type ApiError } from '../api'
 import { formatDateTime } from '../format'
 import { can } from '../store'
+import { t } from '../l10n'
+import type { AgendaItemDetail, FollowUp, OpenCaseDocumentDetail } from '../types'
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
-const item = ref<any>(null)
+const item = ref<AgendaItemDetail | null>(null)
 const error = ref<ApiError | null>(null)
 const busy = ref(false)
 const rejecting = ref(false)
 const reason = ref('')
-const document = ref<any>(null)
+const document = ref<OpenCaseDocumentDetail | null>(null)
 const documentError = ref<ApiError | null>(null)
+const openFiles = ref<string[]>([])
+const followUps = ref<FollowUp[]>([])
+const addingFollowUp = ref(false)
 
-async function load() {
+function toggleFiles(documentId: string) {
+	openFiles.value = openFiles.value.includes(documentId)
+		? openFiles.value.filter(id => id !== documentId)
+		: [...openFiles.value, documentId]
+}
+
+// The selected tab is kept in the URL hash (#tab-…), as on the meeting page.
+const TAB_IDS = ['info', 'presentation', 'recommendation', 'legal', 'financial', 'treatments', 'followup', 'access', 'audit']
+const hashTab = window.location.hash.replace('#tab-', '')
+const tab = ref(TAB_IDS.includes(hashTab) ? hashTab : 'info')
+watch(tab, (id) => {
+	window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + '#tab-' + id)
+})
+const tabs = computed<PillTab[]>(() => [
+	{ id: 'info', label: t('Info'), icon: mdiInformationOutline },
+	{ id: 'presentation', label: t('Presentation'), icon: mdiFileDocumentOutline },
+	{ id: 'recommendation', label: t('Recommendation'), icon: mdiThumbUpOutline },
+	{ id: 'legal', label: t('Legal basis'), icon: mdiScaleBalance },
+	{ id: 'financial', label: t('Financial impact'), icon: mdiCash },
+	{ id: 'treatments', label: t('Political treatments'), icon: mdiGavel, count: item.value?.history.length || null },
+	...(item.value?.decision || followUps.value.length ? [{ id: 'followup', label: t('Follow-up'), icon: mdiClipboardCheckOutline, count: followUps.value.filter(f => f.status === 'open' || f.status === 'in_progress').length || null }] : []),
+	...(item.value?.permissions.manageAccess ? [{ id: 'access', label: t('Access and disqualification'), icon: mdiAccountCancel }] : []),
+	...(can('readAudit') ? [{ id: 'audit', label: t('Audit log'), icon: mdiHistory }] : []),
+])
+// A tab from the URL that this user cannot see falls back to Info.
+watch(tabs, (list) => {
+	if (item.value && !list.some(entry => entry.id === tab.value)) {
+		tab.value = 'info'
+	}
+})
+
+async function loadFollowUps() {
 	try {
-		item.value = await get('/items/' + props.id)
+		followUps.value = await get('/items/' + props.id + '/follow-ups')
 	} catch (e) {
 		error.value = toApiError(e)
 	}
 }
 
-async function run(action: () => Promise<any>) {
+async function load() {
+	try {
+		item.value = await get('/items/' + props.id)
+		await loadFollowUps()
+	} catch (e) {
+		error.value = toApiError(e)
+	}
+}
+
+async function run(action: () => Promise<unknown>) {
 	busy.value = true
 	error.value = null
 	try {
@@ -51,10 +104,10 @@ async function reject() {
 	rejecting.value = false
 }
 async function remove() {
-	if (!confirm('Slet dagsordenspunktet?')) return
+	if (!confirm(t('Delete the agenda item?'))) return
 	try {
 		await del('/items/' + props.id)
-		router.push({ name: 'meeting', params: { id: item.value.meetingId } })
+		router.push({ name: 'meeting', params: { id: item.value!.meetingId } })
 	} catch (e) {
 		error.value = toApiError(e)
 	}
@@ -79,71 +132,97 @@ onMounted(load)
 		<template v-if="item">
 			<PageHeader :title="(item.number ? item.number + '. ' : '') + item.title">
 				<StatusBadge :status="item.status" :label="item.statusLabel" />
-				<StatusBadge v-if="!item.isPublic" status="pending" label="Lukket punkt" />
+				<StatusBadge v-if="!item.isPublic" status="pending" :label="t('Closed item')" />
 			</PageHeader>
 			<p>
-				Møde: <router-link :to="{ name: 'meeting', params: { id: item.meetingId } }">
+				{{ t('Meeting:') }} <router-link :to="{ name: 'meeting', params: { id: item.meetingId } }">
 					{{ item.meeting.committee.name }} – {{ item.meeting.title }}
 				</router-link>, {{ formatDateTime(item.meeting.startsAt) }}
 				<StatusBadge :status="item.meeting.status" :label="item.meeting.statusLabel" />
 			</p>
 			<p :class="$style.muted">
-				Oprettet af {{ item.createdByName }} {{ formatDateTime(item.createdAt) }} · senest ændret {{ formatDateTime(item.updatedAt) }}
+				{{ t('Created by {user} {date}', { user: item.createdByName, date: formatDateTime(item.createdAt) }) }} · {{ t('last changed {date}', { date: formatDateTime(item.updatedAt) }) }}
 			</p>
 			<NcNoteCard v-if="item.rejectionReason && item.status === 'draft'" type="warning">
-				Afvist af sekretariatet: {{ item.rejectionReason }}
+				{{ t('Rejected by the secretariat: {reason}', { reason: item.rejectionReason }) }}
 			</NcNoteCard>
 
 			<div :class="$style.actions">
 				<NcButton v-if="item.permissions.edit" :to="{ name: 'item-edit', params: { id } }">
-					Rediger
+					{{ t('Edit') }}
 				</NcButton>
 				<NcButton v-if="item.permissions.submit"
 					variant="primary"
 					:disabled="busy"
 					@click="submit">
-					Indsend til godkendelse
+					{{ t('Submit for approval') }}
 				</NcButton>
 				<NcButton v-if="item.permissions.approve"
 					variant="primary"
 					:disabled="busy"
 					@click="approve">
-					Godkend
+					{{ t('Approve') }}
 				</NcButton>
 				<NcButton v-if="item.permissions.reject" :disabled="busy" @click="rejecting = !rejecting">
-					Afvis
+					{{ t('Reject') }}
 				</NcButton>
 				<NcButton v-if="item.permissions.delete"
 					variant="error"
 					:disabled="busy"
 					@click="remove">
-					Slet
+					{{ t('Delete') }}
 				</NcButton>
 			</div>
 			<div v-if="rejecting" :class="$style.actions">
-				<NcTextField v-model="reason" label="Begrundelse *" />
+				<NcTextField v-model="reason" :label="t('Reason *')" />
 				<NcButton variant="error" :disabled="busy || !reason.trim()" @click="reject">
-					Afvis punkt
+					{{ t('Reject item') }}
 				</NcButton>
 			</div>
 
-			<section :class="$style.section">
-				<h3>OpenCase-sag</h3>
+			<PillTabs v-model="tab" :tabs="tabs" />
+
+			<section v-if="tab === 'info'" :class="$style.tabBody">
+				<h3>{{ t('OpenCase case') }}</h3>
 				<p v-if="item.case">
 					<strong>{{ item.case.caseNumber }}</strong> – {{ item.case.title }}
-					<span :class="$style.muted">(ekstern reference {{ item.case.opencaseCaseId }})</span>
+					<span :class="$style.muted">({{ t('external reference {id}', { id: item.case.opencaseCaseId }) }})</span>
 				</p>
+				<NcButton v-if="item.openCaseLinks?.case"
+					variant="secondary"
+					:href="item.openCaseLinks.case"
+					target="_blank">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiOpenInNew" />
+					</template>
+					{{ t('Open the case in OpenCase') }}
+				</NcButton>
 				<p v-else :class="$style.muted">
-					Ingen sag tilknyttet.
+					{{ t('No case linked.') }}
 				</p>
 				<template v-if="item.attachments.length">
-					<h4>Bilag</h4>
+					<h4>{{ t('Attachments') }}</h4>
 					<ul>
 						<li v-for="a in item.attachments" :key="a.documentId">
-							{{ a.title }}
-							<NcButton variant="tertiary" @click="showDocument(a.documentId)">
-								Vis versioner
-							</NcButton>
+							<div :class="$style.attachmentRow">
+								<span>{{ a.title }}</span>
+								<NcButton variant="tertiary" :aria-expanded="openFiles.includes(a.documentId) ? 'true' : 'false'" @click="toggleFiles(a.documentId)">
+									{{ openFiles.includes(a.documentId) ? t('Hide files') : t('Files') }}
+								</NcButton>
+								<NcButton variant="tertiary" @click="showDocument(a.documentId)">
+									{{ t('Show versions') }}
+								</NcButton>
+								<NcButton v-if="item.openCaseLinks?.documents?.[a.documentId]"
+									variant="tertiary"
+									:href="item.openCaseLinks.documents[a.documentId]"
+									target="_blank">
+									<template #icon>
+										<NcIconSvgWrapper :path="mdiOpenInNew" />
+									</template>
+									{{ t('Open in OpenCase') }}
+								</NcButton>
+							</div>
+							<AttachmentFiles v-if="openFiles.includes(a.documentId)" :item-id="item.id" :document-id="a.documentId" />
 						</li>
 					</ul>
 					<ErrorNote :error="documentError" />
@@ -151,79 +230,107 @@ onMounted(load)
 						<strong>{{ document.title }}</strong> ({{ document.documentType }}, {{ document.accessLevel }})
 						<ul>
 							<li v-for="v in document.versions" :key="v.versionId">
-								Version {{ v.versionNumber }} – {{ formatDateTime(v.createdAt) }} ({{ v.versionId }})
+								{{ t('Version {version}', { version: v.versionNumber }) }} – {{ formatDateTime(v.createdAt) }} ({{ v.versionId }})
 							</li>
 						</ul>
 					</div>
 				</template>
-			</section>
-
-			<section :class="$style.section">
-				<h3>Resumé</h3>
+				<h3>{{ t('Summary') }}</h3>
 				<p :class="$style.pre">
 					{{ item.summary ?? '–' }}
 				</p>
-				<h3>Sagsfremstilling</h3>
-				<p :class="$style.pre">
-					{{ item.presentation ?? '–' }}
-				</p>
-				<h3>Indstilling</h3>
-				<p :class="$style.pre">
-					{{ item.recommendation ?? '–' }}
-				</p>
-				<h3>Lovgrundlag</h3>
-				<p :class="$style.pre">
-					{{ item.legalBasis ?? '–' }}
-				</p>
-				<h3>Økonomiske konsekvenser</h3>
-				<p :class="$style.pre">
-					{{ item.financialImpact ?? '–' }}
+				<template v-if="item.decision">
+					<h3>{{ t('Decision') }}</h3>
+					<p>
+						<StatusBadge :status="item.decision.type === 'rejected' ? 'rejected' : 'decided'" :label="item.decision.label" />
+						{{ item.decision.text }}
+					</p>
+					<p v-if="item.forwardedTo">
+						{{ t('Forwarded to') }} <router-link :to="{ name: 'item', params: { id: item.forwardedTo.itemId } }">
+							{{ item.forwardedTo.committeeName }} – {{ item.forwardedTo.meetingTitle }}
+						</router-link>
+					</p>
+				</template>
+			</section>
+
+			<section v-if="tab === 'presentation'" :class="$style.tabBody">
+				<RichTextView v-if="item.presentation" :text="item.presentation" />
+				<p v-else :class="$style.muted">
+					{{ t('Not filled in.') }}
 				</p>
 			</section>
 
-			<section v-if="item.decision" :class="$style.section">
-				<h3>Beslutning</h3>
-				<p>
-					<StatusBadge :status="item.decision.type === 'rejected' ? 'rejected' : 'decided'" :label="item.decision.label" />
-					{{ item.decision.text }}
-				</p>
-				<p v-if="item.forwardedTo">
-					Videreført til <router-link :to="{ name: 'item', params: { id: item.forwardedTo.itemId } }">
-						{{ item.forwardedTo.committeeName }} – {{ item.forwardedTo.meetingTitle }}
-					</router-link>
+			<section v-if="tab === 'recommendation'" :class="$style.tabBody">
+				<RichTextView v-if="item.recommendation" :text="item.recommendation" />
+				<p v-else :class="$style.muted">
+					{{ t('Not filled in.') }}
 				</p>
 			</section>
 
-			<section :class="$style.section">
-				<h3>Politiske behandlinger af sagen</h3>
+			<section v-if="tab === 'legal'" :class="$style.tabBody">
+				<RichTextView v-if="item.legalBasis" :text="item.legalBasis" />
+				<p v-else :class="$style.muted">
+					{{ t('Not filled in.') }}
+				</p>
+			</section>
+
+			<section v-if="tab === 'financial'" :class="$style.tabBody">
+				<RichTextView v-if="item.financialImpact" :text="item.financialImpact" />
+				<p v-else :class="$style.muted">
+					{{ t('Not filled in.') }}
+				</p>
+			</section>
+
+			<section v-if="tab === 'treatments'" :class="$style.tabBody">
+				<h3>{{ t('Political treatments of the case') }}</h3>
 				<p v-if="!item.history.length" :class="$style.muted">
-					Ingen behandlinger endnu (oprettes, når dagsordenen udsendes).
+					{{ t('No treatments yet (created when the agenda is published).') }}
 				</p>
 				<ol :class="$style.history">
 					<li v-for="h in item.history" :key="h.treatmentUuid" :class="h.isCurrent ? $style.current : ''">
 						<strong>{{ h.committee.name }}</strong> – {{ formatDateTime(h.meeting.startsAt) }}
 						<StatusBadge :status="h.status" :label="h.statusLabel" />
-						<span v-if="h.isCurrent" :class="$style.muted"> (denne behandling)</span>
+						<span v-if="h.isCurrent" :class="$style.muted"> ({{ t('this treatment') }})</span>
 						<template v-if="!h.restricted">
-							<p v-if="h.recommendation" :class="$style.pre">
-								<em>Indstilling:</em> {{ h.recommendation }}
-							</p>
+							<div v-if="h.recommendation">
+								<em>{{ t('Recommendation:') }}</em>
+								<RichTextView :text="h.recommendation" />
+							</div>
 							<p v-if="h.decision">
-								<em>Beslutning:</em> {{ h.decision.label }}<span v-if="h.decision.text"> – {{ h.decision.text }}</span>
+								<em>{{ t('Decision:') }}</em> {{ h.decision.label }}<span v-if="h.decision.text"> – {{ h.decision.text }}</span>
 							</p>
 							<router-link v-if="!h.isCurrent" :to="{ name: 'item', params: { id: h.itemUuid } }">
-								Åbn punktet
+								{{ t('Open the item') }}
 							</router-link>
 						</template>
 						<p v-else :class="$style.muted">
-							Du har ikke adgang til denne behandling.
+							{{ t('You do not have access to this treatment.') }}
 						</p>
 					</li>
 				</ol>
 			</section>
 
-			<section v-if="can('readAudit')" :class="$style.section">
-				<h3>Auditlog for punktet</h3>
+			<section v-if="tab === 'followup'" :class="$style.tabBody">
+				<div :class="$style.actions">
+					<NcButton v-if="can('manageFollowUps') && item.decision" variant="primary" @click="addingFollowUp = true">
+						{{ t('Add follow-up') }}
+					</NcButton>
+				</div>
+				<p :class="$style.muted">
+					{{ t('Tasks that carry out the decision, with a responsible user and a due date.') }}
+				</p>
+				<FollowUpList :follow-ups="followUps" @changed="loadFollowUps" />
+				<FollowUpDialog v-if="addingFollowUp"
+					:item-id="id"
+					@saved="addingFollowUp = false; loadFollowUps()"
+					@close="addingFollowUp = false" />
+			</section>
+
+			<section v-if="tab === 'access'" :class="$style.tabBody">
+				<ItemAccessPanel :item-id="id" :is-public="item.isPublic" />
+			</section>
+
+			<section v-if="tab === 'audit'" :class="$style.tabBody">
 				<AuditList object-type="agenda_item" :object-id="id" />
 			</section>
 		</template>
@@ -237,6 +344,16 @@ onMounted(load)
 	flex-wrap: wrap;
 	align-items: flex-end;
 	margin: 8px 0;
+}
+
+.tabBody {
+	margin-top: 8px;
+}
+
+.tabBody h3 {
+	font-size: 1.1em;
+	font-weight: bold;
+	margin: 12px 0 2px;
 }
 
 .section {
@@ -262,6 +379,13 @@ onMounted(load)
 
 .current {
 	border-left-color: var(--color-primary-element) !important;
+}
+
+.attachmentRow {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px;
 }
 
 .document {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\OpenAgenda\Db;
 
 use OCA\OpenAgenda\Domain\Enum\PublicationStatus;
+use OCA\OpenAgenda\L10n;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -16,8 +17,8 @@ class PublicationMapper extends BaseMapper {
 		parent::__construct($db, 'oa_publications', Publication::class);
 	}
 
-	protected function objectLabel(): string {
-		return 'Offentliggørelsen';
+	protected function notFoundMessage(): string {
+		return L10n::t('The publication was not found.');
 	}
 
 	/** @return list<Publication> newest first */

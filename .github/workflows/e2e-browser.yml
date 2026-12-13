@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Browser end-to-end test (tests/e2e/demo-ui.mjs): installs Nextcloud with SQLite,
+# enables OpenAgenda with the OpenCase mock adapter and the demo data, and runs
+# the demo scenario (caseworker → secretary → politician) in Chromium.
+
+name: Browser E2E
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-browser-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest-low
+    outputs:
+      server-branch: ${{ steps.versions.outputs.branches-min }}
+      php-min: ${{ steps.versions.outputs.php-min }}
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Get version matrix
+        id: versions
+        uses: icewind1991/nextcloud-version-matrix@8a7bac6300b2f0f3100088b297995a229558ddba # v1.3.2
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: matrix
+    name: browser-e2e
+
+    steps:
+      - name: Checkout server ${{ needs.matrix.outputs.server-branch }}
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          submodules: true
+          repository: nextcloud/server
+          ref: ${{ needs.matrix.outputs.server-branch }}
+
+      - name: Checkout app
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          path: apps/openagenda
+
+      - name: Set up php ${{ needs.matrix.outputs.php-min }}
+        uses: shivammathur/setup-php@44454db4f0199b8b9685a5d763dc37cbf79108e1 # v2.36.0
+        with:
+          php-version: ${{ needs.matrix.outputs.php-min }}
+          extensions: bz2, ctype, curl, dom, fileinfo, gd, iconv, intl, json, libxml, mbstring, openssl, pcntl, posix, session, simplexml, xmlreader, xmlwriter, zip, zlib, sqlite, pdo_sqlite
+          coverage: none
+          ini-file: development
+          ini-values: disable_functions=, memory_limit=1G
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up node
+        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: 24
+
+      - name: Install Nextcloud and enable OpenAgenda
+        run: |
+          ADMIN_PASS="$(openssl rand -hex 16)"
+          php occ maintenance:install --verbose --database=sqlite --admin-user=admin --admin-pass="$ADMIN_PASS"
+          php occ config:system:set trusted_domains 1 --value=localhost
+          php occ config:system:set overwrite.cli.url --value=http://localhost:8080
+          php occ app:disable firstrunwizard || true
+          php occ app:enable --force openagenda
+          php occ config:app:set openagenda opencase_adapter --value=mock
+
+      - name: Create test users and seed demo data
+        run: |
+          declare -A ROLE_GROUP=([SECRETARY]=openagenda_secretaries [CASEWORKER]=openagenda_caseworkers [POLITICIAN]=openagenda_politicians)
+          for role in SECRETARY CASEWORKER POLITICIAN; do
+            uid="e2e_${role,,}"
+            pass="$(openssl rand -hex 20)Aa1!"
+            OC_PASS="$pass" php occ user:add --password-from-env --display-name="E2E ${role,,}" --group="${ROLE_GROUP[$role]}" "$uid"
+            php occ user:setting "$uid" core lang da
+            echo "::add-mask::$pass"
+            echo "OA_${role}_USER=$uid" >> "$GITHUB_ENV"
+            echo "OA_${role}_PASS=$pass" >> "$GITHUB_ENV"
+          done
+          php occ openagenda:demo:reset --force
+
+      - name: Start PHP web server
+        run: |
+          PHP_CLI_SERVER_WORKERS=8 php -S localhost:8080 > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/status.php && exit 0; sleep 1; done
+          exit 1
+
+      - name: Install playwright-core
+        run: npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright-core@1
+
+      - name: Run the browser test
+        env:
+          OA_BASE_URL: http://localhost:8080
+          CHROMIUM_PATH: /usr/bin/google-chrome
+          OA_SCREENSHOT_DIR: ${{ runner.temp }}/shots
+        run: |
+          mkdir -p "$OA_SCREENSHOT_DIR"
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node apps/openagenda/tests/e2e/demo-ui.mjs
+
+      - name: Show server log on failure
+        if: failure()
+        run: |
+          tail -n 200 server.log || true
+          tail -n 100 data/nextcloud.log || true
+
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore

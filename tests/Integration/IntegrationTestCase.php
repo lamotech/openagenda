@@ -35,6 +35,12 @@ abstract class IntegrationTestCase extends TestCase {
 
 	public static function setUpBeforeClass(): void {
 		parent::setUpBeforeClass();
+		// These tests use simulated OpenCase cases, independent of the server's
+		// configured adapter (app config "opencase_adapter" is not changed).
+		\OC::$server->getRegisteredAppContainer(\OCA\OpenAgenda\AppInfo\Application::APP_ID)->registerService(
+			\OCA\OpenAgenda\OpenCase\OpenCaseAdapterInterface::class,
+			static fn () => Server::get(\OCA\OpenAgenda\OpenCase\Mock\MockOpenCaseAdapter::class),
+		);
 		self::$prefix = 'oatest' . bin2hex(random_bytes(3));
 		self::$users = [];
 		self::$passwords = [];
@@ -45,9 +51,11 @@ abstract class IntegrationTestCase extends TestCase {
 		$settings = Server::get(SettingsService::class);
 		$roles = [
 			'secretary' => Role::Secretary,
+			'secretary2' => Role::Secretary,
 			'caseworker' => Role::Caseworker,
 			'caseworker2' => Role::Caseworker,
 			'politician' => Role::Politician,
+			'politician2' => Role::Politician,
 			'nobody' => null,
 		];
 		foreach ($roles as $key => $role) {
@@ -145,6 +153,23 @@ abstract class IntegrationTestCase extends TestCase {
 		]);
 	}
 
+	/** Register the test user as politician (idempotent). */
+	protected function ensurePolitician(string $role, ?string $partyUuid = null): \OCA\OpenAgenda\Db\Politician {
+		$existing = Server::get(\OCA\OpenAgenda\Db\PoliticianMapper::class)->findByUserId(self::$users[$role]);
+		return $existing ?? Server::get(\OCA\OpenAgenda\Service\PoliticianService::class)->add($this->actor('secretary'), [
+			'userId' => self::$users[$role],
+			'partyId' => $partyUuid,
+		]);
+	}
+
+	protected function addMember(\OCA\OpenAgenda\Db\Committee $committee, string $role, string $memberRole = 'member'): \OCA\OpenAgenda\Db\CommitteeMember {
+		$this->ensurePolitician($role);
+		return Server::get(\OCA\OpenAgenda\Service\CommitteeMemberService::class)->add($this->actor('secretary'), $committee->getUuid(), [
+			'userId' => self::$users[$role],
+			'memberRole' => $memberRole,
+		]);
+	}
+
 	/** Caseworker creates and submits a complete item on the meeting. */
 	protected function createSubmittedItem(Meeting $meeting, string $caseKey = 'case1', bool $isPublic = true, array $attachments = []): \OCA\OpenAgenda\Db\AgendaItem {
 		$items = Server::get(\OCA\OpenAgenda\Service\AgendaItemService::class);
@@ -171,6 +196,16 @@ abstract class IntegrationTestCase extends TestCase {
 		return Server::get(MeetingService::class)->changeStatus($this->actor('secretary'), $meeting->getUuid(), 'completed');
 	}
 
+	/** @param class-string<\Throwable> $class */
+	protected function expectThrows(string $class, callable $fn): void {
+		try {
+			$fn();
+			$this->fail('Expected ' . $class);
+		} catch (\Throwable $e) {
+			$this->assertInstanceOf($class, $e, $e->getMessage());
+		}
+	}
+
 	/** Remove everything created by this test class (raw deletes, bypassing immutability guards). */
 	private static function cleanup(): void {
 		$db = Server::get(IDBConnection::class);
@@ -183,18 +218,28 @@ abstract class IntegrationTestCase extends TestCase {
 
 		self::deleteIn($db, 'oa_publications', 'meeting_id', $meetingIds);
 		self::deleteIn($db, 'oa_journalizations', 'protocol_id', $protocolIds);
+		self::deleteIn($db, 'oa_protocol_signatures', 'protocol_id', $protocolIds);
+		self::deleteIn($db, 'oa_follow_ups', 'agenda_item_id', $itemIds);
 		self::deleteIn($db, 'oa_protocols', 'id', $protocolIds);
 		self::deleteIn($db, 'oa_snapshots', 'meeting_id', $meetingIds);
 		self::deleteIn($db, 'oa_decisions', 'treatment_id', $treatmentIds);
 		self::deleteIn($db, 'oa_treatments', 'id', $treatmentIds);
+		self::deleteIn($db, 'oa_item_access', 'agenda_item_id', $itemIds);
 		self::deleteIn($db, 'oa_agenda_items', 'id', $itemIds);
 		self::deleteIn($db, 'oa_pol_cases', 'id', $politicalCaseIds);
 		self::deleteIn($db, 'oa_meetings', 'id', $meetingIds);
+		self::deleteIn($db, 'oa_committee_members', 'committee_id', $committeeIds);
+		self::deleteLike($db, 'oa_politicians', 'user_id', self::$prefix . '%');
 		self::deleteIn($db, 'oa_committees', 'id', $committeeIds);
 		self::deleteLike($db, 'oa_audit_events', 'user_id', self::$prefix . '%');
+		self::deleteLike($db, 'oa_reminders', 'user_id', self::$prefix . '%');
 		self::deleteLike($db, 'oa_mock_journal', 'case_external_id', self::$prefix . '%');
 		self::deleteLike($db, 'oa_mock_documents', 'case_external_id', self::$prefix . '%');
 		self::deleteLike($db, 'oa_mock_cases', 'external_id', self::$prefix . '%');
+		// Nextcloud notifications to the temporary users (OpenAgenda's and e.g. the first run wizard's).
+		if ($db->tableExists('notifications')) {
+			self::deleteLike($db, 'notifications', 'user', self::$prefix . '%');
+		}
 	}
 
 	/** @return list<int> */

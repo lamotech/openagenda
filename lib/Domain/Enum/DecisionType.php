@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Domain\Enum;
 
+use OCA\OpenAgenda\L10n;
+use OCP\IL10N;
+
 enum DecisionType: string {
 	case Approved = 'approved';
 	case Rejected = 'rejected';
@@ -11,13 +14,17 @@ enum DecisionType: string {
 	case Postponed = 'postponed';
 	case Referred = 'referred';
 
-	public function label(): string {
+	/**
+	 * @param IL10N|null $l defaults to the current user's language; pass L10n::records() for official records
+	 */
+	public function label(?IL10N $l = null): string {
+		$l ??= L10n::get();
 		return match ($this) {
-			self::Approved => 'Godkendt',
-			self::Rejected => 'Ikke godkendt',
-			self::ApprovedWithAmendments => 'Godkendt med ændringer',
-			self::Postponed => 'Udsat',
-			self::Referred => 'Henvist',
+			self::Approved => $l->t('Approved'),
+			self::Rejected => $l->t('Rejected'),
+			self::ApprovedWithAmendments => $l->t('Approved with amendments'),
+			self::Postponed => $l->t('Postponed'),
+			self::Referred => $l->t('Referred'),
 		};
 	}
 

@@ -104,8 +104,21 @@ final class TreatmentIntegrationTest extends IntegrationTestCase {
 		// Politicians get the council material (incl. the committee's recommendation) once it is sent out.
 		$snapshot = Server::get(AgendaService::class)->publish($this->actor('secretary'), $brMeeting->getUuid(), false);
 		$history = $treatments->historyForItem($this->actor('politician'), $forwarded->getUuid());
-		$this->assertSame('Godkendt', $history[0]['decision']['label']);
+		$this->assertSame('approved', $history[0]['decision']['type']);
+		$this->assertNotSame('', $history[0]['decision']['label']);
 		$this->assertFalse($history[0]['restricted']);
+
+		// OpenCase's case view: same history keyed by the OpenCase case id, also for users without an OpenAgenda role.
+		$caseHistory = $treatments->historyForOpenCaseCase($this->actor('secretary'), self::caseId('case1'));
+		$this->assertCount(2, $caseHistory);
+		$this->assertArrayNotHasKey('isCurrent', $caseHistory[0]);
+		$this->assertSame('Udvalget anbefaler forslaget godkendt.', $caseHistory[0]['decision']['text']);
+		$restricted = $treatments->historyForOpenCaseCase($this->actor('nobody'), self::caseId('case1'));
+		$this->assertCount(2, $restricted);
+		$this->assertTrue($restricted[0]['restricted']);
+		$this->assertArrayNotHasKey('decision', $restricted[0]);
+		$this->assertSame($tmu->getName(), $restricted[0]['committee']['name']);
+		$this->assertSame([], $treatments->historyForOpenCaseCase($this->actor('secretary'), self::caseId('case2')));
 
 		// City council takes an independent final decision.
 		$this->assertSame('Godkendt', $snapshot->getContentArray()['items'][0]['previousTreatments'][0]['decisionLabel']);

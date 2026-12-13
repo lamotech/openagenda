@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OCA\OpenAgenda\Tests\Integration;
 
 use OCA\OpenAgenda\AppInfo\Application;
-use OCA\OpenAgenda\Db\Meeting;
 use OCA\OpenAgenda\Db\ProtocolMapper;
 use OCA\OpenAgenda\Domain\Exception\ConflictException;
 use OCA\OpenAgenda\Domain\Exception\ForbiddenException;
@@ -119,7 +118,7 @@ final class ProtocolJournalizationIntegrationTest extends IntegrationTestCase {
 		$failed = $journalization->journalize($this->actor('secretary'), $protocol->getUuid());
 		$this->assertSame(2, $failed['failed']);
 		$this->assertSame('failed', $failed['journalizations'][0]->getStatus());
-		$this->assertStringContainsString('Simuleret fejl', $failed['journalizations'][0]->getErrorMessage());
+		$this->assertStringContainsString('OpenCase (mock)', (string)$failed['journalizations'][0]->getErrorMessage());
 		$this->assertSame(0, $adapter->countJournalEntries(self::caseId('case1')));
 
 		// Retry succeeds; one journal entry per case.

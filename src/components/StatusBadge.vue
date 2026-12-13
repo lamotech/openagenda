@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+/**
+ * Status label with one colour scheme for all of OpenAgenda:
+ * grey = planned/draft, yellow = work in progress, blue = submitted/awaiting,
+ * green = step completed, red = returned/failed/overdue.
+ * The text always states the status; the colour only supports it.
+ */
 const props = defineProps<{ status: string, label: string }>()
 
 const tone = computed(() => {
@@ -11,18 +17,20 @@ const tone = computed(() => {
 	case 'decided':
 	case 'succeeded':
 	case 'completed':
+	case 'done':
 		return 'success'
-	case 'submitted':
 	case 'in_progress':
 	case 'pending':
 	case 'agenda_preparation':
 		return 'warning'
+	case 'submitted':
+	case 'forwarded':
+		return 'info'
 	case 'failed':
 	case 'rejected':
 	case 'withdrawn':
+	case 'overdue':
 		return 'error'
-	case 'forwarded':
-		return 'info'
 	default:
 		return 'neutral'
 	}
@@ -35,18 +43,47 @@ const tone = computed(() => {
 
 <style module>
 .badge {
-	display: inline-block;
-	padding: 1px 10px;
+	--tone: var(--color-text-maxcontrast);
+	--tone-text: var(--color-main-text);
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 1px 8px;
 	border-radius: var(--border-radius-pill, 16px);
 	font-size: 0.85em;
 	font-weight: 600;
+	line-height: 1.6;
 	white-space: nowrap;
-	border: 1px solid transparent;
+	color: var(--tone-text);
+	background: color-mix(in srgb, var(--tone) 16%, var(--color-main-background));
 }
 
-.success { background: var(--color-success); color: var(--color-success-text, #fff); }
-.warning { background: var(--color-warning); color: var(--color-warning-text, #000); }
-.error { background: var(--color-error); color: var(--color-error-text, #fff); }
-.info { background: var(--color-primary-element-light); color: var(--color-primary-element-light-text); }
-.neutral { background: var(--color-background-dark); color: var(--color-main-text); border-color: var(--color-border); }
+.badge::before {
+	content: '';
+	flex: 0 0 auto;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--tone);
+}
+
+.success {
+	--tone: var(--color-success);
+	--tone-text: var(--color-success-text, var(--color-main-text));
+}
+
+.warning {
+	--tone: var(--color-warning);
+	--tone-text: var(--color-warning-text, var(--color-main-text));
+}
+
+.info {
+	--tone: var(--color-info, var(--color-primary-element));
+	--tone-text: var(--color-info-text, var(--color-main-text));
+}
+
+.error {
+	--tone: var(--color-error);
+	--tone-text: var(--color-error-text, var(--color-main-text));
+}
 </style>

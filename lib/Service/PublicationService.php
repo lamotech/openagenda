@@ -16,6 +16,7 @@ use OCA\OpenAgenda\Domain\Enum\PublicationStatus;
 use OCA\OpenAgenda\Domain\Exception\ConflictException;
 use OCA\OpenAgenda\Domain\Publication\PublicContentFactory;
 use OCA\OpenAgenda\Domain\Uuid;
+use OCA\OpenAgenda\L10n;
 use OCP\AppFramework\Db\TTransactional;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDBConnection;
@@ -42,21 +43,22 @@ class PublicationService {
 	}
 
 	public function publish(Actor $actor, string $meetingUuid): Publication {
-		$this->auth->require($this->auth->policy()->canPublishPublicly($actor), 'Kun sekretariatet kan offentliggøre.');
-		$userId = $actor->requireUserId();
 		$meeting = $this->meetings->findByUuid($meetingUuid);
+		$actor = $this->auth->inMeeting($actor, $meeting);
+		$this->auth->require($this->auth->policy()->canPublishPublicly($actor), L10n::t('Only the secretariat can make meetings public.'));
+		$userId = $actor->requireUserId();
 		$snapshot = $this->snapshots->findLatest($meeting->getId());
 		if ($snapshot === null) {
-			throw new ConflictException('Dagsordenen skal være udsendt, før den kan offentliggøres.');
+			throw new ConflictException(L10n::t('The agenda must be published before it can be made public.'));
 		}
 		$snapshotContent = $snapshot->getContentArray();
 		if (!ContentHasher::verify($snapshotContent, $snapshot->getContentHash())) {
-			throw new ConflictException('Dagsordensversionens integritet kunne ikke verificeres. Offentliggørelse afbrudt.');
+			throw new ConflictException(L10n::t('The integrity of the agenda version could not be verified. Publication aborted.'));
 		}
 		$protocol = $this->protocols->findLatestApproved($meeting->getId());
 		$protocolContent = $protocol?->getContentArray();
-		if ($protocol !== null && !ContentHasher::verify($protocolContent, $protocol->getContentHash())) {
-			throw new ConflictException('Protokollens integritet kunne ikke verificeres. Offentliggørelse afbrudt.');
+		if ($protocol !== null && $protocolContent !== null && !ContentHasher::verify($protocolContent, $protocol->getContentHash())) {
+			throw new ConflictException(L10n::t('The integrity of the protocol could not be verified. Publication aborted.'));
 		}
 		$content = $this->factory->build($snapshotContent, $protocolContent, $snapshot->getVersion(), $protocol?->getVersion());
 
@@ -82,12 +84,13 @@ class PublicationService {
 	}
 
 	public function withdraw(Actor $actor, string $publicationUuid): Publication {
-		$this->auth->require($this->auth->policy()->canPublishPublicly($actor), 'Kun sekretariatet kan trække offentliggørelser tilbage.');
 		$publication = $this->publications->findByUuid($publicationUuid);
-		if ($publication->getStatus() !== PublicationStatus::Published->value) {
-			throw new ConflictException('Offentliggørelsen er allerede trukket tilbage.');
-		}
 		$meeting = $this->meetings->findById($publication->getMeetingId());
+		$actor = $this->auth->inMeeting($actor, $meeting);
+		$this->auth->require($this->auth->policy()->canPublishPublicly($actor), L10n::t('Only the secretariat can withdraw publications.'));
+		if ($publication->getStatus() !== PublicationStatus::Published->value) {
+			throw new ConflictException(L10n::t('The publication has already been withdrawn.'));
+		}
 		$publication->setStatus(PublicationStatus::Withdrawn->value);
 		$publication->setWithdrawnAt($this->timeFactory->getTime());
 		$publication = $this->publications->update($publication);

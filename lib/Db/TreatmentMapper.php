@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Db;
 
+use OCA\OpenAgenda\L10n;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -15,8 +16,8 @@ class TreatmentMapper extends BaseMapper {
 		parent::__construct($db, 'oa_treatments', Treatment::class);
 	}
 
-	protected function objectLabel(): string {
-		return 'Behandlingen';
+	protected function notFoundMessage(): string {
+		return L10n::t('The treatment was not found.');
 	}
 
 	public function findByItem(int $agendaItemId): ?Treatment {
@@ -46,9 +47,20 @@ class TreatmentMapper extends BaseMapper {
 
 	/** @return list<Treatment> oldest first */
 	public function findByPoliticalCase(int $politicalCaseId): array {
+		return $this->findByPoliticalCases([$politicalCaseId]);
+	}
+
+	/**
+	 * @param list<int> $politicalCaseIds
+	 * @return list<Treatment> oldest first
+	 */
+	public function findByPoliticalCases(array $politicalCaseIds): array {
+		if ($politicalCaseIds === []) {
+			return [];
+		}
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())
-			->where($qb->expr()->eq('political_case_id', $qb->createNamedParameter($politicalCaseId, IQueryBuilder::PARAM_INT)))
+			->where($qb->expr()->in('political_case_id', $qb->createNamedParameter($politicalCaseIds, IQueryBuilder::PARAM_INT_ARRAY)))
 			->orderBy('id', 'ASC');
 		return $this->findEntities($qb);
 	}

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Domain\Exception;
 
+use OCA\OpenAgenda\L10n;
+
 /**
  * Input validation failed. Carries per-field error messages.
  */
@@ -13,9 +15,9 @@ class ValidationException extends OpenAgendaException {
 	 */
 	public function __construct(
 		private array $errors,
-		string $message = 'Ugyldige data.',
+		?string $message = null,
 	) {
-		parent::__construct($message);
+		parent::__construct($message ?? L10n::t('Invalid data.'));
 	}
 
 	/** @return array<string, string> */

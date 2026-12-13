@@ -11,6 +11,7 @@ namespace OCA\OpenAgenda\OpenCase\Dto;
 final class JournalizationRequest {
 	/**
 	 * @param array<string, scalar|null> $metadata
+	 * @param string|null $contentPdf the same document as PDF; adapters store it instead of the HTML when given
 	 */
 	public function __construct(
 		public readonly string $caseId,
@@ -20,6 +21,7 @@ final class JournalizationRequest {
 		public readonly string $contentHtml,
 		public readonly string $requestedBy,
 		public readonly array $metadata = [],
+		public readonly ?string $contentPdf = null,
 	) {
 	}
 

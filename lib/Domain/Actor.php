@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Domain;
 
+use OCA\OpenAgenda\L10n;
+
 /**
  * The (server-side resolved) identity performing an operation.
  * Roles are never taken from client input.
@@ -18,6 +20,8 @@ final class Actor {
 	public function __construct(
 		public readonly ?string $userId,
 		array $roles,
+		/** A secretary acting in a committee outside their secretariat (see AuthorizationService::inCommittee). */
+		public readonly bool $outsideSecretariat = false,
 	) {
 		$this->roles = array_values(array_unique($roles, SORT_REGULAR));
 	}
@@ -49,13 +53,18 @@ final class Actor {
 		return $this->has(Role::Secretary, Role::Admin);
 	}
 
+	/** The same user without secretariat privileges (for a committee they do not manage). */
+	public function withoutSecretariat(): self {
+		return new self($this->userId, array_values(array_filter($this->roles, static fn (Role $r): bool => $r !== Role::Secretary)), true);
+	}
+
 	public function hasAnyRole(): bool {
 		return $this->roles !== [];
 	}
 
 	public function requireUserId(): string {
 		if ($this->userId === null) {
-			throw new Exception\ForbiddenException('Login påkrævet.');
+			throw new Exception\ForbiddenException(L10n::t('Login required.'));
 		}
 		return $this->userId;
 	}

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Domain;
 
+use OCA\OpenAgenda\L10n;
+
 enum Role: string {
 	case Admin = 'admin';
 	case Secretary = 'secretary';
@@ -11,11 +13,12 @@ enum Role: string {
 	case Politician = 'politician';
 
 	public function label(): string {
+		$l = L10n::get();
 		return match ($this) {
-			self::Admin => 'Administrator',
-			self::Secretary => 'Sekretariat',
-			self::Caseworker => 'Sagsbehandler',
-			self::Politician => 'Politiker',
+			self::Admin => $l->t('Administrator'),
+			self::Secretary => $l->t('Secretariat'),
+			self::Caseworker => $l->t('Caseworker'),
+			self::Politician => $l->t('Politician'),
 		};
 	}
 }

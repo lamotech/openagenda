@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Db;
 
+use OCA\OpenAgenda\L10n;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
@@ -15,8 +16,8 @@ class DecisionMapper extends BaseMapper {
 		parent::__construct($db, 'oa_decisions', Decision::class);
 	}
 
-	protected function objectLabel(): string {
-		return 'Beslutningen';
+	protected function notFoundMessage(): string {
+		return L10n::t('The decision was not found.');
 	}
 
 	public function findByTreatment(int $treatmentId): ?Decision {

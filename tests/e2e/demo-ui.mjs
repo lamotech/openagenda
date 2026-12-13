@@ -39,6 +39,8 @@ async function login(role, attempt = 1) {
 	await context.route(/\/apps\/firstrunwizard\//, route => route.abort())
 	const page = await context.newPage()
 	page.setDefaultTimeout(60000)
+	// Confirmations such as "End the meeting?" are accepted.
+	page.on('dialog', dialog => dialog.accept())
 	await page.goto(base + '/index.php/login', { timeout: 90000, waitUntil: 'domcontentloaded' })
 	await page.fill('input[name="user"]', process.env[`OA_${role}_USER`])
 	await page.fill('input[name="password"]', process.env[`OA_${role}_PASS`])
@@ -64,14 +66,37 @@ async function selectOption(page, label, optionText) {
 }
 
 async function openMeeting(page, text) {
-	await page.goto(app + '#/meetings', { waitUntil: 'domcontentloaded' })
-	const [committee, title] = text.split(' – ')
-	await page.locator('tr', { hasText: committee }).filter({ hasText: title }).getByRole('link').first().click()
+	// The meetings page is a calendar; the list view shows one month at a time.
+	await page.goto(app + 'meetings?view=list', { waitUntil: 'domcontentloaded' })
+	const event = page.locator('.fc-list-event', { hasText: text }).first()
+	for (let month = 0; month < 12 && !(await event.isVisible()); month++) {
+		await page.locator('.fc').waitFor()
+		await page.waitForTimeout(300)
+		if (await event.isVisible()) {
+			break
+		}
+		await page.getByRole('button', { name: 'Næste periode' }).click()
+	}
+	await event.click()
 	await page.getByRole('tab', { name: 'Dagsorden' }).waitFor()
 }
 
 async function clickButton(page, name) {
 	await page.getByRole('button', { name, exact: true }).first().click()
+}
+
+/** Send out the agenda through the dialog, approving submitted items on the way. */
+async function sendOutAgenda(page) {
+	await clickButton(page, 'Udsend dagsorden')
+	const dialog = page.getByRole('dialog')
+	await dialog.waitFor()
+	const approve = dialog.getByText(/^Godkend samtidig/)
+	if (await approve.count()) {
+		await approve.click()
+	}
+	await shot(page, 'send-out-dialog')
+	await dialog.getByRole('button', { name: 'Udsend dagsorden', exact: true }).click()
+	await page.getByText('Dagsordenen er udsendt', { exact: true }).waitFor()
 }
 
 // 1-3. Caseworker: find OpenCase case, create item on the TMU meeting, submit.
@@ -101,8 +126,7 @@ await cw.context().close()
 // 4. Secretariat approves and sends out the agenda.
 const sec = await login('SECRETARY')
 await openMeeting(sec, TMU)
-await clickButton(sec, 'Godkend og udsend')
-await sec.getByText('Dagsordenen er udsendt').waitFor()
+await sendOutAgenda(sec)
 await shot(sec, 'tmu-agenda-published')
 await sec.getByRole('tab', { name: /Udsendte versioner/ }).click()
 await clickButton(sec, 'Vis')
@@ -111,7 +135,7 @@ await shot(sec, 'tmu-snapshot')
 
 // 5. Committee treats the item and registers its recommendation.
 await clickButton(sec, 'Start møde')
-await sec.getByText('Mødestatus er opdateret').waitFor()
+await sec.getByText('Mødet er startet.').waitFor()
 await sec.getByRole('tab', { name: 'Mødeafvikling' }).click()
 await selectOption(sec, 'Beslutningstype', 'Godkendt')
 await sec.getByRole('textbox', { name: 'Beslutningstekst / indstilling til næste instans', exact: true }).fill('Teknik- og Miljøudvalget anbefaler over for Byrådet, at lokalplanforslaget godkendes.')
@@ -130,8 +154,7 @@ await shot(sec, 'tmu-completed')
 
 // 7. City council: send out agenda, see earlier recommendation, decide.
 await openMeeting(sec, BR)
-await clickButton(sec, 'Godkend og udsend')
-await sec.getByText('Dagsordenen er udsendt').waitFor()
+await sendOutAgenda(sec)
 
 const pol = await login('POLITICIAN')
 await openMeeting(pol, BR)
@@ -141,7 +164,7 @@ await shot(pol, 'politician-sees-history')
 await pol.context().close()
 
 await clickButton(sec, 'Start møde')
-await sec.getByText('Mødestatus er opdateret').waitFor()
+await sec.getByText('Mødet er startet.').waitFor()
 await sec.getByRole('tab', { name: 'Mødeafvikling' }).click()
 await selectOption(sec, 'Beslutningstype', 'Godkendt')
 await sec.getByRole('textbox', { name: 'Beslutningstekst / indstilling til næste instans', exact: true }).fill('Byrådet godkendte lokalplanforslaget og sender det i offentlig høring.')

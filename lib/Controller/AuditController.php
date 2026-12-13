@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Controller;
 
+use OCA\OpenAgenda\L10n;
 use OCA\OpenAgenda\Service\AuditService;
 use OCA\OpenAgenda\Service\AuthorizationService;
 use OCA\OpenAgenda\Service\ViewBuilder;
@@ -33,8 +34,8 @@ class AuditController extends BaseApiController {
 	public function index(?string $objectType = null, ?string $objectId = null, ?string $meetingId = null, int $limit = 100): JSONResponse {
 		return $this->handle(function () use ($objectType, $objectId, $meetingId, $limit) {
 			$actor = $this->auth->currentActor();
-			$this->auth->require($this->auth->policy()->canReadAudit($actor), 'Kun sekretariatet kan se auditloggen.');
-			return array_map(fn ($e) => $this->view->auditEvent($e), $this->audit->find($objectType ?: null, $objectId ?: null, $meetingId ?: null, $limit));
+			$this->auth->require($this->auth->policy()->canReadAudit($actor), L10n::t('Only the secretariat can view the audit log.'));
+			return array_map(fn ($e) => $this->view->auditEvent($e), $this->audit->findForCommittees($this->auth->managedCommitteeIds($actor), $objectType ?: null, $objectId ?: null, $meetingId ?: null, $limit));
 		});
 	}
 }

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Service;
 
+use OCA\OpenAgenda\L10n;
+
 /**
  * Small helpers for validating untrusted request data. Errors are collected
- * per field (Danish messages) and thrown together as a ValidationException.
+ * per field (translated messages) and thrown together as a ValidationException.
  */
 final class Input {
 	/** @var array<string, string> */
@@ -24,12 +26,12 @@ final class Input {
 	public function requiredString(string $key, string $label, int $max = 255): string {
 		$value = $this->data[$key] ?? null;
 		if (!is_string($value) || trim($value) === '') {
-			$this->errors[$key] = $label . ' skal udfyldes.';
+			$this->errors[$key] = L10n::t('%s is required.', [$label]);
 			return '';
 		}
 		$value = trim($value);
 		if (mb_strlen($value) > $max) {
-			$this->errors[$key] = $label . ' må højst være ' . $max . ' tegn.';
+			$this->errors[$key] = L10n::t('%1$s must be at most %2$d characters.', [$label, $max]);
 		}
 		return $value;
 	}
@@ -40,12 +42,12 @@ final class Input {
 			return null;
 		}
 		if (!is_string($value)) {
-			$this->errors[$key] = $label . ' har et ugyldigt format.';
+			$this->errors[$key] = L10n::t('%s has an invalid format.', [$label]);
 			return null;
 		}
 		$value = trim($value);
 		if (mb_strlen($value) > $max) {
-			$this->errors[$key] = $label . ' må højst være ' . $max . ' tegn.';
+			$this->errors[$key] = L10n::t('%1$s must be at most %2$d characters.', [$label, $max]);
 		}
 		return $value === '' ? null : $value;
 	}
@@ -61,7 +63,7 @@ final class Input {
 		if ($value === 0 || $value === '0' || $value === 'false') {
 			return false;
 		}
-		$this->errors[$key] = 'Ugyldig værdi.';
+		$this->errors[$key] = L10n::t('Invalid value.');
 		return $default;
 	}
 
@@ -74,13 +76,13 @@ final class Input {
 		$value = $this->data[$key] ?? null;
 		if ($value === null || $value === '') {
 			if ($required) {
-				$this->errors[$key] = $label . ' skal vælges.';
+				$this->errors[$key] = L10n::t('%s must be selected.', [$label]);
 			}
 			return null;
 		}
 		$case = is_string($value) ? $enum::tryFrom($value) : null;
 		if ($case === null) {
-			$this->errors[$key] = $label . ' har en ugyldig værdi.';
+			$this->errors[$key] = L10n::t('%s has an invalid value.', [$label]);
 		}
 		return $case;
 	}
@@ -90,7 +92,7 @@ final class Input {
 		$value = $this->data[$key] ?? null;
 		if ($value === null || $value === '') {
 			if ($required) {
-				$this->errors[$key] = $label . ' skal udfyldes.';
+				$this->errors[$key] = L10n::t('%s is required.', [$label]);
 			}
 			return null;
 		}
@@ -103,7 +105,7 @@ final class Input {
 			} catch (\Exception) {
 			}
 		}
-		$this->errors[$key] = $label . ' er ikke en gyldig dato/tid.';
+		$this->errors[$key] = L10n::t('%s is not a valid date/time.', [$label]);
 		return null;
 	}
 

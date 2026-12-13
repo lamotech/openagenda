@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Domain\Enum;
 
+use OCA\OpenAgenda\L10n;
+use OCP\IL10N;
+
 /**
  * Approval workflow for agenda items: draft -> submitted -> approved -> published.
  * A secretary may reject a submitted item (back to draft) or reopen an approved,
@@ -15,12 +18,16 @@ enum AgendaItemStatus: string {
 	case Approved = 'approved';
 	case Published = 'published';
 
-	public function label(): string {
+	/**
+	 * @param IL10N|null $l defaults to the current user's language; pass L10n::records() for official records
+	 */
+	public function label(?IL10N $l = null): string {
+		$l ??= L10n::get();
 		return match ($this) {
-			self::Draft => 'Kladde',
-			self::Submitted => 'Indsendt',
-			self::Approved => 'Godkendt',
-			self::Published => 'Udsendt',
+			self::Draft => $l->t('Draft'),
+			self::Submitted => $l->t('Submitted'),
+			self::Approved => $l->t('Approved'),
+			self::Published => $l->t('Published'),
 		};
 	}
 

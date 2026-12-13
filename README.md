@@ -4,6 +4,10 @@ OpenAgenda is a Nextcloud app for the political decision-making process in Danis
 
 **Status: v0.1, a working end-to-end demo.** OpenCase is the master system for cases and documents. By default a simulated OpenCase (`MockOpenCaseAdapter`) with fictitious data is used. Set `opencase_adapter=opencase` (admin settings or `occ config:app:set openagenda opencase_adapter --value=opencase`) to use the OpenCase app in the same Nextcloud instance with each user's own OpenCase permissions (verified against OpenCase 1.3.0).
 
+### Nextcloud dashboard widgets
+
+Users with an OpenAgenda role can add three widgets to the Nextcloud dashboard (Customize → widgets): **Needs attention**, **Upcoming meetings** and **My agenda items** (caseworkers and the secretariat only). They show the same role-based data as OpenAgenda's own overview, reload every five minutes and link straight into the app.
+
 ## Documentation
 
 The documentation in `docs/` is written in Danish.
@@ -55,12 +59,15 @@ The app is listed in the Nextcloud navigation as "Open Agenda". The public porta
 
 ```bash
 npm run lint                 # ESLint (Vue 3 + TypeScript preset)
+npm run typecheck            # TypeScript incl. .vue templates (Vue language tools from vite-plugin-dts)
+npm test                     # rich-text renderer against tests/fixtures/richtext.json
 npm run build
 
-# PHP dependencies: 'composer install' currently fails because roave/security-advisories
-# conflicts with platform PHP 8.1. Workaround:
-composer dump-autoload --dev
-composer --working-dir=vendor-bin/phpunit install
+# PHP dependencies and tools (vendor-bin: phpunit, psalm, php-cs-fixer, rector, openapi)
+composer install
+composer run psalm           # static analysis (psalm.xml, level 2)
+composer run cs:check        # coding standard (cs:fix to apply)
+composer run audit:deps      # known vulnerabilities in the dependencies (composer audit)
 
 # All PHPUnit tests (unit + integration + HTTP E2E). Run as the web server user:
 sudo -u www-data php vendor-bin/phpunit/vendor/bin/phpunit -c tests/phpunit.xml
@@ -70,7 +77,7 @@ sudo -u www-data php vendor-bin/phpunit/vendor/bin/phpunit -c tests/phpunit.xml 
 The integration tests run against Nextcloud's real database. They create temporary users (with random passwords), committees, meetings and mock cases with a unique prefix, and delete them again afterwards.
 `EndToEndHttpTest` calls the running server at `overwrite.cli.url` and is skipped if the server cannot be reached.
 
-Browser E2E: `tests/e2e/demo-ui.mjs` (optional; requires `playwright-core` and Chromium; see the file).
+Browser E2E: `tests/e2e/demo-ui.mjs` (requires `playwright-core` and Chromium; see the file). It resets the demo data, so do not run it against a server with real data. CI runs it in `.github/workflows/e2e-browser.yml` against a fresh Nextcloud with SQLite.
 
 ## License
 

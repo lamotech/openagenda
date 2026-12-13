@@ -51,6 +51,34 @@ class UnavailableOpenCaseAdapter implements OpenCaseAdapterInterface {
 		return false;
 	}
 
+	public function listDocumentFiles(string $documentId, ?string $userId): ?array {
+		throw new OpenCaseException($this->reason);
+	}
+
+	public function openDocumentFile(string $documentId, string $fileId, ?string $userId): ?\OCA\OpenAgenda\OpenCase\Dto\OpenCaseFileContent {
+		throw new OpenCaseException($this->reason);
+	}
+
+	public function listDocumentFilesDelegated(string $documentId, string $userId): ?array {
+		throw new OpenCaseException($this->reason);
+	}
+
+	public function openDocumentFileDelegated(string $documentId, string $fileId, string $userId): ?\OCA\OpenAgenda\OpenCase\Dto\OpenCaseFileContent {
+		throw new OpenCaseException($this->reason);
+	}
+
+	public function caseUrl(string $caseId, string $userId): ?string {
+		return null;
+	}
+
+	public function documentUrl(string $documentId, string $userId): ?string {
+		return null;
+	}
+
+	public function officeViewerUrl(string $documentId, string $fileId, string $userId): ?string {
+		return null;
+	}
+
 	public function journalize(JournalizationRequest $request): JournalizationResult {
 		throw new OpenCaseException($this->reason);
 	}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\OpenAgenda\Controller;
 
+use OCA\OpenAgenda\L10n;
 use OCA\OpenAgenda\Service\AuthorizationService;
 use OCA\OpenAgenda\Service\SettingsService;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -30,7 +31,7 @@ class SettingsController extends BaseApiController {
 	#[FrontpageRoute(verb: 'GET', url: '/api/v1/settings')]
 	public function show(): JSONResponse {
 		return $this->handle(function () {
-			$this->auth->require($this->auth->policy()->canConfigure($this->auth->currentActor()), 'Kun administratorer kan se indstillinger.');
+			$this->auth->require($this->auth->policy()->canConfigure($this->auth->currentActor()), L10n::t('Only administrators can view settings.'));
 			return $this->settings->getAll();
 		});
 	}
@@ -39,7 +40,7 @@ class SettingsController extends BaseApiController {
 	#[FrontpageRoute(verb: 'PUT', url: '/api/v1/settings')]
 	public function update(): JSONResponse {
 		return $this->handle(function () {
-			$this->auth->require($this->auth->policy()->canConfigure($this->auth->currentActor()), 'Kun administratorer kan ændre indstillinger.');
+			$this->auth->require($this->auth->policy()->canConfigure($this->auth->currentActor()), L10n::t('Only administrators can change settings.'));
 			return $this->settings->update($this->body());
 		});
 	}

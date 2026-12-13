@@ -4,9 +4,11 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import ErrorNote from './ErrorNote.vue'
 import { get, toApiError, type ApiError } from '../api'
 import { auditLabels, formatDateTime } from '../format'
+import { t } from '../l10n'
+import type { AuditEvent } from '../types'
 
 const props = defineProps<{ meetingId?: string, objectType?: string, objectId?: string }>()
-const events = ref<any[]>([])
+const events = ref<AuditEvent[]>([])
 const loading = ref(true)
 const error = ref<ApiError | null>(null)
 
@@ -20,7 +22,7 @@ onMounted(async () => {
 	}
 })
 
-function describe(metadata: Record<string, any>): string {
+function describe(metadata: Record<string, unknown>): string {
 	return Object.entries(metadata)
 		.filter(([, v]) => v !== null && v !== '' && !(Array.isArray(v) && v.length === 0))
 		.map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
@@ -33,22 +35,22 @@ function describe(metadata: Record<string, any>): string {
 		<ErrorNote :error="error" />
 		<NcLoadingIcon v-if="loading" :size="32" />
 		<p v-else-if="!events.length">
-			Ingen hændelser.
+			{{ t('No events.') }}
 		</p>
 		<table v-else :class="$style.table">
 			<thead>
 				<tr>
-					<th>Tidspunkt</th>
-					<th>Bruger</th>
-					<th>Handling</th>
-					<th>Objekt</th>
-					<th>Detaljer</th>
+					<th>{{ t('Time') }}</th>
+					<th>{{ t('User') }}</th>
+					<th>{{ t('Action') }}</th>
+					<th>{{ t('Object') }}</th>
+					<th>{{ t('Details') }}</th>
 				</tr>
 			</thead>
 			<tbody>
 				<tr v-for="e in events" :key="e.id">
 					<td>{{ formatDateTime(e.occurredAt) }}</td>
-					<td>{{ e.userName ?? 'System' }}</td>
+					<td>{{ e.userName ?? t('System') }}</td>
 					<td>{{ auditLabels[e.action] ?? e.action }}</td>
 					<td>{{ e.objectType }}</td>
 					<td :class="$style.meta">

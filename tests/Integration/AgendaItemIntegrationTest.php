@@ -71,7 +71,7 @@ final class AgendaItemIntegrationTest extends IntegrationTestCase {
 			$this->service()->create($this->actor('caseworker'), ['meetingId' => $meeting->getUuid(), 'title' => 'X', 'opencaseCaseId' => self::caseId('case1'), 'attachments' => [self::docId('doc-confidential')]]);
 			$this->fail('Caseworker has no access to the confidential document in the mock policy');
 		} catch (ValidationException $e) {
-			$this->assertStringContainsString('adgang', $e->getErrors()['attachments']);
+			$this->assertArrayHasKey('attachments', $e->getErrors(), 'language-independent: the adapter denied access');
 		}
 		$item = $this->service()->create($this->actor('secretary'), ['meetingId' => $meeting->getUuid(), 'title' => 'X', 'opencaseCaseId' => self::caseId('case1'), 'attachments' => [self::docId('doc-confidential')]]);
 		$this->assertCount(1, $item->getAttachmentList());
@@ -133,6 +133,14 @@ final class AgendaItemIntegrationTest extends IntegrationTestCase {
 		// Moving the first item up is a no-op.
 		$order = array_map(static fn ($i) => $i->getTitle(), $this->service()->move($this->actor('secretary'), $c->getUuid(), 'up'));
 		$this->assertSame(['C', 'A', 'B'], $order);
+
+		// Drag-and-drop: move to an exact (1-based) position; out-of-range positions are clamped.
+		$order = array_map(static fn ($i) => $i->getTitle(), $this->service()->move($this->actor('secretary'), $c->getUuid(), '', 3));
+		$this->assertSame(['A', 'B', 'C'], $order);
+		$order = array_map(static fn ($i) => $i->getTitle(), $this->service()->move($this->actor('secretary'), $b->getUuid(), '', 1));
+		$this->assertSame(['B', 'A', 'C'], $order);
+		$order = array_map(static fn ($i) => $i->getTitle(), $this->service()->move($this->actor('secretary'), $b->getUuid(), '', 99));
+		$this->assertSame(['A', 'C', 'B'], $order);
 
 		$this->expectException(ForbiddenException::class);
 		$this->service()->move($this->actor('caseworker'), $b->getUuid(), 'up');

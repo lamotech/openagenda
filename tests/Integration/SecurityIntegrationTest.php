@@ -20,7 +20,9 @@ use OCP\Server;
 
 final class SecurityIntegrationTest extends IntegrationTestCase {
 	public function testClosedItemsAreNotReadableByUnauthorisedUsers(): void {
-		$meeting = $this->createMeeting($this->createCommittee('Lukket'), 7);
+		$committee = $this->createCommittee('Lukket');
+		$this->addMember($committee, 'politician');
+		$meeting = $this->createMeeting($committee, 7);
 		$closed = $this->createSubmittedItem($meeting, 'case2', false);
 		$items = Server::get(AgendaItemService::class);
 
@@ -36,7 +38,7 @@ final class SecurityIntegrationTest extends IntegrationTestCase {
 
 		Server::get(AgendaService::class)->publish($this->actor('secretary'), $meeting->getUuid(), true);
 		$meeting = Server::get(MeetingService::class)->get($this->actor('secretary'), $meeting->getUuid());
-		// Authorised meeting material for politicians, still hidden from other caseworkers.
+		// Authorised meeting material for committee members, still hidden from other caseworkers.
 		$this->assertCount(1, $items->listForMeeting($this->actor('politician'), $meeting));
 		$this->assertCount(0, $items->listForMeeting($this->actor('caseworker2'), $meeting));
 		$this->expectException(NotFoundException::class);

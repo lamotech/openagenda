@@ -9,6 +9,8 @@ use OCA\OpenAgenda\OpenCase\Dto\JournalizationResult;
 use OCA\OpenAgenda\OpenCase\Dto\OpenCaseCase;
 use OCA\OpenAgenda\OpenCase\Dto\OpenCaseDocument;
 use OCA\OpenAgenda\OpenCase\Dto\OpenCaseDocumentVersion;
+use OCA\OpenAgenda\OpenCase\Dto\OpenCaseFile;
+use OCA\OpenAgenda\OpenCase\Dto\OpenCaseFileContent;
 
 /**
  * Port to the authoritative case management system (OpenCase).
@@ -65,6 +67,66 @@ interface OpenCaseAdapterInterface {
 	 * Access decision for a document. $userId null means anonymous (public portal).
 	 */
 	public function canAccessDocument(?string $userId, string $documentId): bool;
+
+	/**
+	 * Current files of a document, or null if the user may not read the document.
+	 * $userId null = anonymous: only documents that are public right now.
+	 *
+	 * @return list<OpenCaseFile>|null
+	 * @throws OpenCaseException
+	 */
+	public function listDocumentFiles(string $documentId, ?string $userId): ?array;
+
+	/**
+	 * Open the current content of one file of a document for download, or null if
+	 * the user may not read the document or the file does not belong to it.
+	 * Same access rule as listDocumentFiles(). Implementations should record the
+	 * download in the case system's own audit log where it has one.
+	 *
+	 * @throws OpenCaseException
+	 */
+	public function openDocumentFile(string $documentId, string $fileId, ?string $userId): ?OpenCaseFileContent;
+
+	/**
+	 * Delegated read (optional rule, switched on in OpenAgenda's settings): OpenAgenda
+	 * has itself decided that $userId may read the document as an attachment of an
+	 * agenda that was sent out to them. The adapter reads without the user's own
+	 * case-system permission, but ONLY documents that are not confidential right
+	 * now (public or internal). Returns null for confidential, deleted or unknown
+	 * documents.
+	 *
+	 * @return array{document: OpenCaseDocument, files: list<OpenCaseFile>}|null
+	 * @throws OpenCaseException
+	 */
+	public function listDocumentFilesDelegated(string $documentId, string $userId): ?array;
+
+	/**
+	 * Delegated download, same rule as listDocumentFilesDelegated(). The download is
+	 * attributed to $userId in the case system's audit log where it has one.
+	 *
+	 * @throws OpenCaseException
+	 */
+	public function openDocumentFileDelegated(string $documentId, string $fileId, string $userId): ?OpenCaseFileContent;
+
+	/**
+	 * Link to the case in the case system's own user interface, or null if there is
+	 * none (mock) or the user may not read the case.
+	 */
+	public function caseUrl(string $caseId, string $userId): ?string;
+
+	/**
+	 * Link to the document in the case system's own user interface, or null if there
+	 * is none (mock) or the user may not read the document.
+	 */
+	public function documentUrl(string $documentId, string $userId): ?string;
+
+	/**
+	 * Link that opens an office file (Word, Excel, PowerPoint, OpenDocument) in the
+	 * case system's own office viewer, as the user, or null if the case system has
+	 * none, the file is not an office file, or the user may not read the document.
+	 * Implementations should record the view in the case system's audit log.
+	 */
+	public function officeViewerUrl(string $documentId, string $fileId, string $userId): ?string;
 
 	/**
 	 * Create a journal entry on a case. Must be idempotent on $request->idempotencyKey.

@@ -32,7 +32,9 @@ class ResetDemo extends Command {
 			$output->writeln('<error>Denne kommando sletter ALLE OpenAgenda-data. Kør igen med --force for at bekræfte.</error>');
 			return 1;
 		}
-		$log = static fn (string $line) => $output->writeln($line);
+		$log = static function (string $line) use ($output): void {
+			$output->writeln($line);
+		};
 		$this->seeder->purgeAll($log);
 		$this->seeder->seed([], $log);
 		return 0;

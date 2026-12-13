@@ -33,8 +33,10 @@ final class AgendaPublicationIntegrationTest extends IntegrationTestCase {
 		} catch (ValidationException) {
 		}
 
+		$this->assertFalse($agenda->hasUnpublishedChanges($meeting), 'Not applicable before the first sending out');
 		$snapshot = $agenda->publish($this->actor('secretary'), $meeting->getUuid(), true);
 		$this->assertSame(1, $snapshot->getVersion());
+		$this->assertFalse($agenda->hasUnpublishedChanges($meeting), 'Freshly sent out agenda has no changes');
 		$this->assertSame('agenda_published', Server::get(MeetingMapper::class)->findByUuid($meeting->getUuid())->getStatus());
 
 		$content = $snapshot->getContentArray();
@@ -68,6 +70,7 @@ final class AgendaPublicationIntegrationTest extends IntegrationTestCase {
 
 		// A correction after sending out changes the item but not the stored snapshot ...
 		Server::get(AgendaItemService::class)->update($this->actor('secretary'), $item->getUuid(), ['recommendation' => 'Rettet indstilling']);
+		$this->assertTrue($agenda->hasUnpublishedChanges($meeting), 'A correction is a change to send out');
 		$v1 = $agenda->getSnapshot($this->actor('secretary'), $snapshot->getUuid());
 		$this->assertTrue($v1['verified']);
 		$this->assertSame('Forvaltningen indstiller, at forslaget godkendes.', $v1['content']['items'][0]['recommendation']);
@@ -75,6 +78,7 @@ final class AgendaPublicationIntegrationTest extends IntegrationTestCase {
 		// ... and is only sent out as a new version.
 		$v2 = $agenda->publish($this->actor('secretary'), $meeting->getUuid(), false);
 		$this->assertSame(2, $v2->getVersion());
+		$this->assertFalse($agenda->hasUnpublishedChanges($meeting));
 		$this->assertSame('Rettet indstilling', $v2->getContentArray()['items'][0]['recommendation']);
 		$this->assertCount(2, $mapper->findByMeeting($meeting->getId()));
 		$this->assertSame($snapshot->getContentHash(), $mapper->findByUuid($snapshot->getUuid())->getContentHash());
@@ -82,7 +86,9 @@ final class AgendaPublicationIntegrationTest extends IntegrationTestCase {
 	}
 
 	public function testCaseworkerSeesClosedItemsOfOthersOnlyAsPlaceholder(): void {
-		$meeting = $this->createMeeting($this->createCommittee('Snapshotadgang'), 7);
+		$committee = $this->createCommittee('Snapshotadgang');
+		$this->addMember($committee, 'politician');
+		$meeting = $this->createMeeting($committee, 7);
 		$this->createSubmittedItem($meeting, 'case2', false);
 		$snapshot = Server::get(AgendaService::class)->publish($this->actor('secretary'), $meeting->getUuid(), true);
 

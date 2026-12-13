@@ -28,6 +28,10 @@ final class EndToEndHttpTest extends IntegrationTestCase {
 		if ($url === '' || !function_exists('curl_init')) {
 			$this->markTestSkipped('overwrite.cli.url or ext-curl not available');
 		}
+		$adapter = Server::get(\OCP\IAppConfig::class)->getValueString('openagenda', 'opencase_adapter', 'mock');
+		if ($adapter !== 'mock') {
+			$this->markTestSkipped('The running server uses OpenCase adapter "' . $adapter . '"; this HTTP test needs the mock adapter (simulated cases)');
+		}
 		$this->baseUrl = rtrim($url, '/') . '/index.php/apps/openagenda';
 		[$status] = $this->request(null, 'GET', '/api/public/v1/meetings');
 		if ($status === 0) {
@@ -106,6 +110,14 @@ final class EndToEndHttpTest extends IntegrationTestCase {
 		$this->assertSame('approved', $this->ok('secretary', 'POST', '/api/v1/items/' . $item['id'] . '/approve')['status']);
 		$snapshot = $this->ok('secretary', 'POST', '/api/v1/meetings/' . $tmuMeeting['id'] . '/publish-agenda', ['approveSubmitted' => false], 201);
 		$this->assertSame(1, $snapshot['version']);
+		$meetingView = $this->ok('secretary', 'GET', '/api/v1/meetings/' . $tmuMeeting['id']);
+		$this->assertFalse($meetingView['state']['agendaChanged']);
+		$this->assertNull($meetingView['state']['protocolStatus']);
+		$this->assertFalse($meetingView['state']['publiclyPublished']);
+		$this->ok('secretary', 'PUT', '/api/v1/items/' . $item['id'], ['title' => $item['title'] . ' (rettet)']);
+		$this->assertTrue($this->ok('secretary', 'GET', '/api/v1/meetings/' . $tmuMeeting['id'])['state']['agendaChanged']);
+		$this->assertFalse($this->ok('caseworker', 'GET', '/api/v1/meetings/' . $tmuMeeting['id'])['state']['agendaChanged'], 'Only shown to those who can send out');
+		$this->assertSame($item['id'], $this->ok('secretary', 'POST', '/api/v1/items/' . $item['id'] . '/move', ['position' => 1])[0]['id']);
 		$snapshotView = $this->ok('politician', 'GET', '/api/v1/snapshots/' . $snapshot['id']);
 		$this->assertTrue($snapshotView['verified']);
 		$this->assertSame(self::docId('doc-public') . '-v2', $snapshotView['content']['items'][0]['attachments'][0]['versionId']);

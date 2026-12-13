@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { get } from './api'
+import { t } from './l10n'
 
 export interface Me {
 	userId: string | null
@@ -23,7 +24,7 @@ export async function loadMe(): Promise<void> {
 	try {
 		session.me = await get<Me>('/me')
 	} catch {
-		session.error = 'Kunne ikke hente brugeroplysninger.'
+		session.error = t('Could not load user information.')
 	} finally {
 		session.loading = false
 	}
