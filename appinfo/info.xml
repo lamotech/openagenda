@@ -35,7 +35,7 @@ Access is controlled through Nextcloud groups for administrators, secretaries, c
 - **Dashboard-widgets og påmindelser** – se hvad der kræver handling, kommende møder og dine egne punkter
 
 Adgang styres via Nextcloud-grupper for administratorer, sekretariat, sagsbehandlere og politikere.]]></description>
-	<version>0.14.1</version>
+	<version>1.0.0</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author mail="dev@lamotech.dk" homepage="https://lamotech.dk">Lamotech Solutions ApS</author>
 	<namespace>OpenAgenda</namespace>

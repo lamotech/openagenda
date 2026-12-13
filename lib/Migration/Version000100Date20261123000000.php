@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\OpenAgenda\Migration;
 
 use Closure;
+use Doctrine\DBAL\Schema\Table;
 use OCP\DB\ISchemaWrapper;
 use OCP\DB\Types;
 use OCP\Migration\IOutput;
@@ -253,26 +254,14 @@ class Version000100Date20261123000000 extends SimpleMigrationStep {
 		return $schema;
 	}
 
-	/**
-	 * Untyped on purpose: createTable() returns Doctrine's Table up to Nextcloud 34,
-	 * but OC\DB\Schema\Table from Nextcloud 35, which is not a subclass of it.
-	 *
-	 * @param \Doctrine\DBAL\Schema\Table $table
-	 */
-	private function idAndUuid($table): void {
+	private function idAndUuid(Table $table): void {
 		$table->addColumn('id', Types::BIGINT, ['autoincrement' => true, 'notnull' => true, 'unsigned' => true]);
 		$table->setPrimaryKey(['id']);
 		$table->addColumn('uuid', Types::STRING, ['notnull' => true, 'length' => 36]);
 		$table->addUniqueIndex(['uuid'], $table->getName() . '_uuid_uniq');
 	}
 
-	/**
-	 * Untyped on purpose: createTable() returns Doctrine's Table up to Nextcloud 34,
-	 * but OC\DB\Schema\Table from Nextcloud 35, which is not a subclass of it.
-	 *
-	 * @param \Doctrine\DBAL\Schema\Table $table
-	 */
-	private function timestamps($table): void {
+	private function timestamps(Table $table): void {
 		$table->addColumn('created_at', Types::BIGINT, ['notnull' => true]);
 		$table->addColumn('updated_at', Types::BIGINT, ['notnull' => true]);
 	}

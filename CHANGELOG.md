@@ -7,16 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.14.1] - 2026-12-13
-
-### Fixed
-
-- Enabling the app failed on Nextcloud 35 with a `TypeError` in the initial database migration,
-  because the migration's helper functions required Doctrine's `Table` class. They now accept the
-  table object Nextcloud 35 passes.
-
-## [0.14.0] - 2026-12-13
-
 ### Security
 
 - Only users with an OpenAgenda role see the app in the app menu, and all internal routes are refused
