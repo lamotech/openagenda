@@ -1,7 +1,7 @@
 {
 	"require-dev": {
 		"doctrine/dbal": "^3.10",
-		"vimeo/psalm": "^5.23"
+		"vimeo/psalm": "^7.41"
 	},
 	"config": {
 		"platform": {
