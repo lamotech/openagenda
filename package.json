@@ -22,7 +22,7 @@
     "@fullcalendar/list": "^6.1.22",
     "@fullcalendar/multimonth": "^6.1.22",
     "@fullcalendar/timegrid": "^6.1.22",
-    "@fullcalendar/vue3": "^6.1.22",
+    "@fullcalendar/vue3": "^7.1.5",
     "@mdi/js": "^7.4.47",
     "@nextcloud/axios": "^2.6.0",
     "@nextcloud/l10n": "^3.4.1",
