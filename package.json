@@ -16,7 +16,7 @@
     "extends @nextcloud/browserslist-config"
   ],
   "dependencies": {
-    "@fullcalendar/core": "^6.1.22",
+    "@fullcalendar/core": "^7.1.5",
     "@fullcalendar/daygrid": "^6.1.22",
     "@fullcalendar/interaction": "^6.1.22",
     "@fullcalendar/list": "^6.1.22",
